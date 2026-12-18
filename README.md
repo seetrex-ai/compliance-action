@@ -168,7 +168,7 @@ jobs:
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with: { persist-credentials: false }
-      - uses: seetrex-ai/compliance-action@a9f6625e6faa5dd4dc50a36e398655b78b9c5dea # v1.1.0
+      - uses: seetrex-ai/compliance-action@b9d891aea0e511c1542bbd361485756c1c2c621a # v1.2.0
 ```
 
 ## What leaves your repository
