@@ -1,5 +1,5 @@
 {
-  "source": "Seetrex repository, commit 8f4e1ac581868a6d18c58063c544696c332ce6fa, crates/compliance/src/reader/signals.rs, DetectorId::targets(): the layer-D field(s) each detector sets; a hint (DetectorId::hint) sets none",
+  "source": "Seetrex contract set 2026-12-a, the reader's detector map: the layer-D field(s) each detector sets; a hint sets none",
   "targets": {
     "dependency_review_step": [
       {"category": "third_party_components_report", "field": "due_diligence.applies_to_open_source"}

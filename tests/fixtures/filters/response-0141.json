@@ -1,0 +1,68 @@
+{
+  "repo_slug": "gh-987654321",
+  "appended": 1,
+  "last_ordinal": 12,
+  "quota": "ok",
+  "results": {
+    "evaluated_at": "2099-08-08T08:08:08.123456Z",
+    "scan_created_at": "2099-08-08T08:08:07.654321Z",
+    "obligations": [
+      {"ruleset_id": "cra-art13-vulnerability-handling", "applies_from": "2027-12-11", "status": "current", "version": 4, "outcome": "AT_RISK", "ordinal": 9, "source_commit": "1111111111111111111111111111111111111111",
+       "reasons": [
+         {"rule": "CRA.Fixture.verdict_at_risk", "sentence": "Fixture reason one: the scan lists findings open for longer than the rule allows.",
+          "fields": [
+            {"category": "sbom", "path": "components"},
+            {"category": "vuln_scan", "path": "Results[].Vulnerabilities[].Severity"},
+            {"category": "sbom", "path": "metadata.component.bom-ref"}
+          ]}
+       ]},
+      {"ruleset_id": "cra-art13-third-party-components", "applies_from": "2027-12-11", "status": "not_documented"},
+      {"ruleset_id": "cra-art13-security-updates", "applies_from": "2027-12-11", "status": "current", "version": 3, "outcome": "SATISFIED", "ordinal": 10, "source_commit": "2222222222222222222222222222222222222222"},
+      {"ruleset_id": "cra-annex1-access-data-protection", "applies_from": "2027-12-11", "status": "not_current",
+       "last_verdict": {"version": 1, "outcome": "VIOLATED", "ordinal": 2, "source_commit": "3333333333333333333333333333333333333333",
+         "reasons": [{"rule": "CRA.Fixture.history", "sentence": "Fixture history reason never shown.", "fields": [{"category": "data_protection_report", "path": "historymarker"}]}]}},
+      {"ruleset_id": "cra-annex1-availability-resilience", "applies_from": "2027-12-11", "status": "no_verdict"},
+      {"ruleset_id": "cra-annex1-monitoring-lifecycle", "applies_from": "2027-12-11", "status": "not_documented"},
+      {"ruleset_id": "cra-annex1-secure-config-updates", "applies_from": "2027-12-11", "status": "current", "version": 1, "outcome": "INDETERMINATE", "ordinal": 5, "source_commit": "4444444444444444444444444444444444444444", "reasons": []},
+      {"ruleset_id": "cra-annex1-secure-design", "applies_from": "2027-12-11", "status": "not_documented"},
+      {"ruleset_id": "cra-annex1p2-cvd-disclosure", "applies_from": "2027-12-11", "status": "current", "version": 1, "outcome": "VIOLATED", "ordinal": 3, "source_commit": "5555555555555555555555555555555555555555",
+       "reasons": [
+         {"rule": "CRA.Fixture.verdict_violated_a", "sentence": "Fixture reason two: the disclosure report does not state every obligation.",
+          "fields": [{"category": "cvd_disclosure_report", "path": "cvd_policy.in_place"}]},
+         {"rule": "CRA.Fixture.verdict_violated_b", "sentence": "Fixture reason three, with no fields.", "fields": []}
+       ]},
+      {"ruleset_id": "cra-annex1p2-testing-distribution", "applies_from": "2027-12-11", "status": "not_documented"},
+      {"ruleset_id": "cra-annex2-user-information", "applies_from": "2027-12-11", "status": "not_documented"},
+      {"ruleset_id": "cra-art13-conformity-declaration", "applies_from": "2027-12-11", "status": "not_documented"},
+      {"ruleset_id": "cra-art13-lifecycle-governance", "applies_from": "2027-12-11", "status": "not_documented"},
+      {"ruleset_id": "cra-art13-technical-documentation", "applies_from": "2027-12-11", "status": "not_documented"},
+      {"ruleset_id": "cra-art14-incident-reporting", "applies_from": "2026-09-11", "status": "no_event"},
+      {"ruleset_id": "cra-art14-severe-incident-reporting", "applies_from": "2026-09-11", "status": "no_event"}
+    ],
+    "legend": {
+      "current": "Fixture legend current.",
+      "not_current": "Fixture legend not current.",
+      "no_verdict": "Fixture legend no verdict.",
+      "not_documented": "Fixture legend not documented.",
+      "no_event": "Fixture legend no event: nothing was evaluated, and this is not a missing document.",
+      "applies_from": "Fixture legend applies_from: the date of the Regulation."
+    }
+  },
+  "record": {
+    "schema": "seetrex.record.v1",
+    "repository_as_told": "example-org/example-repo",
+    "slug": "gh-987654321",
+    "generated_at": "2099-08-08T08:08:08.123456Z",
+    "chain": {"rows": []},
+    "anchor": null,
+    "results": {
+      "evaluated_at": "2099-01-01T00:00:00Z",
+      "scan_created_at": null,
+      "obligations": [
+        {"ruleset_id": "cra-record-only-marker", "applies_from": "2098-01-01", "status": "current", "version": 9, "outcome": "RECORDONLYOUTCOME", "ordinal": 1, "source_commit": null,
+         "reasons": [{"rule": "CRA.Fixture.record", "sentence": "Record only reason marker.", "fields": []}]}
+      ],
+      "legend": {"current": "record legend marker current"}
+    }
+  }
+}

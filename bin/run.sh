@@ -1,14 +1,17 @@
 #!/usr/bin/env bash
 # Seetrex Compliance Action -- the run.sh step of action.yml.
 #
-# Order (plan D1 §3): visibility, event, default branch, inputs; then either a
-# control request (repin/close, no scan) or: the tree of GITHUB_SHA is
-# materialised under the work directory, then the pinned Trivy download checked
-# by sha256 before extraction, two scans of `.` of that tree under `env -i`
-# (no repository trivy.yaml/.trivyignore), reduction by the
-# jq filters, attestations read from the commit tree, size measurement, body
-# check, dry-run report or OIDC token + POST, and the answer handled from files
-# only. Every fixed line below is compared verbatim by tests/.
+# Order (plan D1 §3, check of T-C1a): visibility, event, default branch,
+# inputs; then either a control request (repin/close, no scan) or: the tree of
+# GITHUB_SHA is materialised under the work directory, the attestations are
+# read from the commit tree, the pinned Trivy download is checked by sha256
+# before extraction; then, in a live run only (never in a dry run), the check:
+# an OIDC token and the literal body {"check":true}, so that a run Seetrex
+# would refuse stops before anything is scanned or composed; then two scans of
+# `.` of that tree under `env -i` (no repository trivy.yaml/.trivyignore),
+# reduction by the jq filters, size measurement, body check, dry-run report
+# or a fresh OIDC token + POST, and the answer handled from files only. Every
+# fixed line below is compared verbatim by tests/.
 #
 # Filters (bin/filters/, all called with -f, input from a file or stdin):
 #   sbom.jq, trivy.jq        raw document on stdin -> reduced document (-c)
@@ -52,6 +55,14 @@ L_TRIVY_SHA='The Trivy download does not match its pinned sha256: nothing was sc
 # shellcheck disable=SC2016  # literal backticks
 L_NO_OIDC='The workflow lacks `permissions: id-token: write`: nothing was sent.'
 L_MODEL_NEEDS_PROPOSE='Input propose-with-model needs propose: true as well: nothing was sent.'
+# The check (T-C1a): every refusal names what did not happen.
+L_CHECK_401="Seetrex did not accept this run (401): nothing was scanned or sent. Either the repository's owner is not admitted yet, this branch is not the one registered for this repository, or the repository asked Seetrex to close its record. If you renamed your default branch, run once with request-repin: true."
+L_CHECK_409='This repository is deactivated in Seetrex (409): nothing was scanned or sent.'
+L_CHECK_UNSUPPORTED='Seetrex does not support this repository (400): nothing was scanned or sent.'
+L_CHECK_400='Seetrex refused the check request (400): nothing was scanned or sent.'
+L_CHECK_403='Seetrex refused the origin of the request (403): nothing was scanned or sent.'
+L_CHECK_UNREADABLE='Seetrex answered the check with something this version cannot read: nothing was scanned or sent.'
+L_CHECK_UNREGISTERED='Seetrex has no record of this repository yet: if this push is accepted, this branch becomes the one Seetrex records for it.'
 
 WORK=""
 # shellcheck disable=SC2317  # runs from the EXIT trap below
@@ -234,6 +245,12 @@ resp_is_json() {
   jq -e 'type == "object"' "$WORK/resp" > /dev/null 2>&1
 }
 
+# The answer is exactly one JSON value, of any type (an empty or truncated
+# body is not).
+resp_parses() {
+  jq -e -s 'length == 1' "$WORK/resp" > /dev/null 2>&1
+}
+
 # The `error` code of the answer, only if it is a short lower-case token.
 resp_error() {
   local e
@@ -246,14 +263,21 @@ resp_error() {
 
 # Up to 3 attempts (waits 10 s, 30 s), only when the server or the transport
 # asks for it; never on new_repository_budget_reached. Safe: pushes are
-# idempotent on the server side.
+# idempotent on the server side. With `check`, a 200 is retried only when it
+# is not JSON at all: a JSON answer of the wrong shape is final (check_step).
 post_with_retries() {
   local attempt=1 retry delay
   while :; do
     post_once
     retry=0
     case "$HTTP" in
-      200) resp_is_json || retry=1 ;;
+      200)
+        if [ "${1:-}" = check ]; then
+          resp_parses || retry=1
+        else
+          resp_is_json || retry=1
+        fi
+        ;;
       000|408|503) retry=1 ;;
       429) [ "$(resp_error)" = new_repository_budget_reached ] || retry=1 ;;
       5[0-9][0-9]) retry=1 ;;
@@ -407,6 +431,37 @@ while IFS= read -r -d '' entry; do
 done < "$WORK/tree.list"
 rm -f -- "$WORK/tree.list"
 
+# ---------------------------------------------- 13. attestations (commit tree)
+# Only what is committed at GITHUB_SHA, never the worktree: regular blobs named
+# *.json directly under .seetrex/attestations/.
+mkdir "$WORK/att"
+git_commit ls-tree -z --full-tree "$GITHUB_SHA" .seetrex/attestations/ > "$WORK/att.tree" \
+  || die "The attestations could not be listed from the commit: nothing was sent."
+n_att=0
+while IFS= read -r -d '' entry; do
+  meta="${entry%%$'\t'*}"
+  path="${entry#*$'\t'}"
+  read -r mode otype oid <<< "$meta"
+  case "$mode" in
+    100644|100755) ;;
+    *) continue ;;
+  esac
+  [ "$otype" = blob ] || continue
+  [[ "$path" =~ ^\.seetrex/attestations/[^/]+\.json$ ]] || continue
+  n_att=$((n_att + 1))
+  if [ "$n_att" -gt "$MAX_ATTESTATIONS" ]; then
+    die "More than $MAX_ATTESTATIONS attestation files are committed in .seetrex/attestations/: nothing was sent."
+  fi
+  git_commit cat-file blob "$oid" > "$WORK/att/$n_att.json" \
+    || die "The attestations could not be read from the commit: nothing was sent."
+  printf '%s' "$path" > "$WORK/att/$n_att.path"
+done < "$WORK/att.tree"
+: > "$WORK/att.jsonl"
+for ((i = 1; i <= n_att; i++)); do
+  jq -Rs . "$WORK/att/$i.json" >> "$WORK/att.jsonl"
+done
+jq -s . "$WORK/att.jsonl" > "$WORK/att.json"
+
 # ---------------------------------------------------------- 9. Trivy pin
 pin="${GITHUB_ACTION_PATH:-}/bin/trivy.pin"
 [ -f "$pin" ] || die "bin/trivy.pin is missing: nothing was scanned or sent."
@@ -446,6 +501,69 @@ TRIVY="$WORK/trivy-bin/trivy"
 [ -f "$TRIVY" ] || die "The Trivy download could not be unpacked: nothing was scanned or sent."
 chmod 700 "$TRIVY"
 
+# ------------------------------------------------------------- 9b. check
+# Live run only (a dry run sends nothing, not even this): after every local
+# validation and the download, before anything is scanned or composed, Seetrex
+# is asked whether a push of this run would pass the token and the pin. The
+# body is the literal {"check":true}, never a document; its own OIDC token,
+# dropped afterwards (the push asks for a fresh one). A refusal, or a 200 in
+# JSON that is not exactly {repo_slug, requested: "check", registered}, stops
+# the run (exit 1, no retry); our outage, a rate limit or a 200 that is not
+# JSON at all is soft, as for the push. Retries as the push
+# (post_with_retries check).
+check_step() {
+  local reason
+  printf '{"check":true}' > "$WORK/body.json"
+  fetch_token
+  post_with_retries check
+  rm -f -- "$WORK/auth.hdr" "$WORK/body.json"
+  case "$HTTP" in
+    200)
+      resp_parses \
+        || soft_exit "Seetrex answered the check with something that is not JSON, and the retries ran out: nothing was scanned or sent."
+      jq -e -s --arg slug "gh-$GITHUB_REPOSITORY_ID" \
+        '.[0] | type == "object" and keys == ["registered", "repo_slug", "requested"]
+           and .requested == "check" and (.registered | type) == "boolean" and .repo_slug == $slug' \
+        "$WORK/resp" > /dev/null 2>&1 || die "$L_CHECK_UNREADABLE"
+      if jq -e '.registered == false' "$WORK/resp" > /dev/null 2>&1; then
+        say "$L_CHECK_UNREGISTERED"
+      fi
+      ;;
+    000) soft_exit "Seetrex could not be reached to check this run, and the retries ran out: nothing was scanned or sent." ;;
+    408) soft_exit "Seetrex timed out reading the check request (408), and the retries ran out: nothing was scanned or sent." ;;
+    429)
+      if [ "$(resp_error)" = new_repository_budget_reached ]; then
+        soft_exit "Seetrex is not admitting new repositories right now (429); the next push will try again: nothing was scanned or sent."
+      fi
+      soft_exit "Seetrex is limiting the rate of requests (429), and the retries ran out: nothing was scanned or sent."
+      ;;
+    5[0-9][0-9]) soft_exit "Seetrex is unavailable ($HTTP), and the retries ran out: nothing was scanned or sent." ;;
+    400)
+      if [ "$(resp_error)" = repository_not_supported ]; then
+        die "$L_CHECK_UNSUPPORTED"
+      fi
+      say "$L_CHECK_400"
+      # The reason only as a plain token, checked whole inside jq (`jq -r`
+      # would print "a\nb" as two lines, each a plain token on its own).
+      reason="$(jq -r 'if type == "object" then (.reason | strings
+          | select(length >= 1 and length <= 64 and gsub("[a-z_]"; "") == "")) else empty end' \
+        "$WORK/resp" 2> /dev/null || true)"
+      reason="${reason%$'\r'}"
+      if [ -n "$reason" ]; then
+        say "Seetrex said: reason \`$reason\`"
+      fi
+      exit 1
+      ;;
+    401) die "$L_CHECK_401" ;;
+    403) die "$L_CHECK_403" ;;
+    409) die "$L_CHECK_409" ;;
+    *) die "Seetrex answered the check with an unexpected code ($HTTP): nothing was scanned or sent." ;;
+  esac
+}
+if [ "$DRY_RUN" != true ]; then
+  check_step
+fi
+
 # ---------------------------------------------------------- 10. scans
 # Only `.` is scanned, from the commit's tree, so no runner path names the
 # subject; Trivy sees a minimal environment (no runner tokens) and writes
@@ -478,37 +596,6 @@ jq -c -f "$FILTERS/sbom.jq" < "$WORK/sbom.raw.json" > "$WORK/sbom.json" \
 jq -c -f "$FILTERS/trivy.jq" < "$WORK/trivy.raw.json" > "$WORK/trivy.json" \
   || die "The vulnerability report could not be reduced: nothing was sent."
 rm -f -- "$WORK/sbom.raw.json" "$WORK/trivy.raw.json"
-
-# ---------------------------------------------- 13. attestations (commit tree)
-# Only what is committed at GITHUB_SHA, never the worktree: regular blobs named
-# *.json directly under .seetrex/attestations/.
-mkdir "$WORK/att"
-git_commit ls-tree -z --full-tree "$GITHUB_SHA" .seetrex/attestations/ > "$WORK/att.tree" \
-  || die "The attestations could not be listed from the commit: nothing was sent."
-n_att=0
-while IFS= read -r -d '' entry; do
-  meta="${entry%%$'\t'*}"
-  path="${entry#*$'\t'}"
-  read -r mode otype oid <<< "$meta"
-  case "$mode" in
-    100644|100755) ;;
-    *) continue ;;
-  esac
-  [ "$otype" = blob ] || continue
-  [[ "$path" =~ ^\.seetrex/attestations/[^/]+\.json$ ]] || continue
-  n_att=$((n_att + 1))
-  if [ "$n_att" -gt "$MAX_ATTESTATIONS" ]; then
-    die "More than $MAX_ATTESTATIONS attestation files are committed in .seetrex/attestations/: nothing was sent."
-  fi
-  git_commit cat-file blob "$oid" > "$WORK/att/$n_att.json" \
-    || die "The attestations could not be read from the commit: nothing was sent."
-  printf '%s' "$path" > "$WORK/att/$n_att.path"
-done < "$WORK/att.tree"
-: > "$WORK/att.jsonl"
-for ((i = 1; i <= n_att; i++)); do
-  jq -Rs . "$WORK/att/$i.json" >> "$WORK/att.jsonl"
-done
-jq -s . "$WORK/att.jsonl" > "$WORK/att.json"
 
 # ------------------------------------------------------------ 14. measure
 # build_body <with_trivy|left_out>: body from files only (never argv).
@@ -619,6 +706,7 @@ if [ "$DRY_RUN" = true ]; then
 fi
 
 # ------------------------------------------------------- 16-17. send
+# A fresh token: the check's was dropped after the check.
 fetch_token
 post_with_retries
 if ! { [ "$HTTP" = 200 ] && resp_is_json; }; then

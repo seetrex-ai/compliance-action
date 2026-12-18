@@ -2,12 +2,14 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:seetrex:reader-contract:1:reader-response",
   "title": "seetrex-reader to compliance-server response (loopback)",
-  "description": "Candidates only: a true with the lines that hold its literal quote. Never text, never the model name (that goes to the reader's log only). A field without a candidate is false, not found. A refusal from the model is an empty candidates object. Rules JSON Schema cannot state: every category and field was in the request's fields_open; every path was among the request's documents; line_end >= line_start; quote_sha256 is the line-range hash of those lines of that document (same rule as line_sha256 in facts.schema.json, over the text received); at most one candidate per field.",
+  "description": "Candidates only: a true with the lines that hold its literal quote. Never text, never the model name (that goes to the reader's log only). A field without a candidate is false, not found. A refusal from the model is an empty candidates object. provider says whether this answer carries an answer of the external provider, from a closed list: called (it was called and it answered; candidates is what survived of its answer, possibly nothing) or the reason it was not (documents_withheld). text_sent says whether text of the request's documents left the reader towards the external provider for this request (yes or no). An answer without provider or without text_sent is not a reader-response: compliance-server never takes a 200 for a consultation by omission, and never takes silence for nothing sent. The answers of /read that are not a 200 (400, 429, 503, 500) are not a reader-response: each is an object with an error token and the same text_sent, and none of them says the provider was not called (the token count that precedes the caps is a provider call that carries the documents). Rules JSON Schema cannot state: candidates is empty unless provider is called; text_sent is yes exactly when provider is called (documents_withheld sends nothing); every category and field was in the request's fields_open; every path was among the request's documents; line_end >= line_start; quote_sha256 is the line-range hash of those lines of that document (same rule as line_sha256 in facts.schema.json, over the text received); at most one candidate per field.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["version", "candidates"],
+  "required": ["version", "provider", "text_sent", "candidates"],
   "properties": {
     "version": { "$ref": "#/$defs/version" },
+    "provider": { "$ref": "#/$defs/provider" },
+    "text_sent": { "$ref": "#/$defs/text_sent" },
     "candidates": {
       "type": "object",
       "additionalProperties": false,
@@ -29,6 +31,14 @@
       "description": "Version of the reader contract. A new version is a new contract: every party moves together.",
       "const": 1
     },
+    "provider": {
+      "description": "Whether this answer carries an answer of the external provider. called: it was called and it answered (whatever it answered: a refusal, a truncated or unparseable answer and an answer whose every candidate was dropped are all called, with no candidates). documents_withheld: the credential filter withheld every document of the request, so nothing was sent and the provider was not called. Every other outcome is not a 200 (429, 503, 500) and carries no provider: whether text left for the provider on those is told by their text_sent alone.",
+      "enum": ["called", "documents_withheld"]
+    },
+    "text_sent": {
+      "description": "Whether text of the request's documents left the reader towards the external provider for this request. yes from the instant before the first provider call that carries text (the token count included), whatever became of the call; no otherwise. The reader always knows, so it never says unknown: that is what compliance-server says when it has no declaration.",
+      "enum": ["yes", "no"]
+    },
     "candidate": {
       "type": "object",
       "additionalProperties": false,
@@ -45,6 +55,7 @@
     "field_name": {
       "description": "Dotted path of a leaf of the category's template.",
       "type": "string",
+      "maxLength": 128,
       "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)*$"
     },
     "model_document_path": {

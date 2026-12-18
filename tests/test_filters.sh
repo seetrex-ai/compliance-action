@@ -122,12 +122,12 @@ test_intent_trivy_body_has_no_commit_metadata() {
   assert_file_not_contains out.json 'example.invalid' "no URL nor e-mail"
 }
 
-test_intent_trivy_filter_reproduces_the_serde_shape() {
+test_intent_trivy_filter_reproduces_the_server_shape() {
   _filter trivy "$FIXTURES_FILTERS/trivy-with-metadata.json" out.json -c
   _json_eq "$FIXTURES_FILTERS/trivy-with-metadata.expected.json" out.json \
-    "trivy.jq output equals the serde shape of TrivyReport"
+    "trivy.jq output equals the shape the server re-serializes"
 
-  # Option without skip -> null; CreatedAt (skip_serializing_if) -> absent.
+  # An optional field without skip -> null; a null CreatedAt -> absent.
   printf '{"Results":null,"CreatedAt":null}' > bare.json
   _filter trivy bare.json bare.out -c
   assert_eq '{"SchemaVersion":null,"Results":[]}' "$(cat bare.out)" \
@@ -136,7 +136,7 @@ test_intent_trivy_filter_reproduces_the_serde_shape() {
   _filter trivy nores.json nores.out -c
   assert_eq '{"SchemaVersion":2,"Results":[]}' "$(cat nores.out)" "absent Results is []"
 
-  # Shapes serde refuses are not made acceptable.
+  # Shapes the server refuses are not made acceptable.
   local rc=0
   printf '{"SchemaVersion":2,"Results":{"a":{"Target":"x"}}}' > objres.json
   jq -c -f "$FILTERS_DIR/trivy.jq" < objres.json > objres.out 2> /dev/null || rc=$?
@@ -190,7 +190,7 @@ test_intent_body_contains_only_declared_fields__filter() {
     assert_ne 0 "$(_body_check_rc "rej$i.json")" "rejected: $body"
   done
 
-  # 32 attestations pass, 33 do not (server cap, action_router.rs:437).
+  # 32 attestations pass, 33 do not (the server's cap).
   jq -n -c '{sbom:"s", attestations:[range(32) | "a"]}' > a32.json
   jq -n -c '{sbom:"s", attestations:[range(33) | "a"]}' > a33.json
   assert_eq 0 "$(_body_check_rc a32.json)" "32 attestations are accepted"
@@ -315,6 +315,202 @@ test_intent_summary_full_never_echoes_markup_from_the_answer() {
   assert_line_eq nl.md 'Evaluated at: (unreadable)' "evaluated_at ending in a newline"
   assert_line_eq nl.md 'Scan in force created at: (unreadable)' "scan_created_at ending in a newline"
   assert_line_eq nl.md '| `(unreadable)` | current | (unreadable) |' "ruleset id and outcome ending in a newline"
+}
+
+# ------------------------------- summary_full.jq: fields of server 0.1.41 on
+# response-0141.json is synthetic, shaped as a real answer of server 0.1.41
+# (every obligation carries applies_from; reasons on current verdicts; the two
+# Article 14 obligations in no_event; legend entries no_event and
+# applies_from). response-0141-odd.json carries hostile and unknown values.
+
+# The 16 obligations of the server's map, with the
+# title and CRA source the summary must give each one.
+_SUMMARY_MAP_LINES=(
+  '`cra-art13-vulnerability-handling`; CRA Article 13(8))|Vulnerability handling'
+  '`cra-art13-third-party-components`; CRA Article 13(5)-(6) and Annex I, Part II, point (1))|Third-party components'
+  '`cra-art13-security-updates`; CRA Article 13(8)-(9) and Annex I, Part II, point (8))|Security updates'
+  '`cra-annex1-access-data-protection`; CRA Annex I, Part I, point (2)(d)-(g))|Access control and data protection'
+  '`cra-annex1-availability-resilience`; CRA Annex I, Part I, point (2)(h)-(i))|Availability and resilience'
+  '`cra-annex1-monitoring-lifecycle`; CRA Annex I, Part I, points (2)(a) and (2)(l)-(m))|Monitoring and lifecycle'
+  '`cra-annex1-secure-config-updates`; CRA Annex I, Part I, point (2)(b)-(c))|Secure configuration and updates'
+  '`cra-annex1-secure-design`; CRA Annex I, Part I, points (1) and (2)(j)-(k))|Secure design'
+  '`cra-annex1p2-cvd-disclosure`; CRA Annex I, Part II, points (4)-(6))|Coordinated vulnerability disclosure'
+  '`cra-annex1p2-testing-distribution`; CRA Annex I, Part II, points (3) and (7))|Security testing and update distribution'
+  '`cra-annex2-user-information`; CRA Annex II)|Information and instructions for the user'
+  '`cra-art13-conformity-declaration`; CRA Article 13(12) and (20), Article 28 and Annex V)|EU declaration of conformity'
+  '`cra-art13-lifecycle-governance`; CRA Article 13(7), (10)-(11), (14), (18)-(19) and (21)-(23))|Manufacturer governance over the product lifecycle'
+  '`cra-art13-technical-documentation`; CRA Article 13(4) and (13), Article 31 and Annex VII)|Technical documentation'
+  '`cra-art14-incident-reporting`; CRA Article 14(1)-(2))|Reporting of actively exploited vulnerabilities'
+  '`cra-art14-severe-incident-reporting`; CRA Article 14(3)-(5))|Reporting of severe incidents'
+)
+
+test_intent_summary_full_names_every_obligation_with_title_source_and_date() {
+  local entry title rest n
+  _filter summary_full "$FIXTURES_FILTERS/response-0141.json" out.md -r
+  assert_eq "$(cat "$FIXTURES_FILTERS/response-0141.full.md")" "$(cat out.md)" \
+    "full summary of response-0141"
+
+  # Each of the 16 obligations of the server's map: title and CRA source.
+  for entry in "${_SUMMARY_MAP_LINES[@]}"; do
+    title="${entry##*|}"
+    rest="${entry%|*}"
+    assert_file_contains out.md "- **$title** ($rest:" "title and source of $title"
+  done
+  # Titled lines start with a capital (legend labels are lower case).
+  grep -c -E -- '^- \*\*[A-Z]' out.md > n.raw || true
+  _lf n.raw n
+  n="$(cat n)"
+  assert_eq 16 "$n" "one titled line per obligation of the map"
+
+  # State, outcome and the date, on the line of each obligation.
+  assert_line_eq out.md '- **Vulnerability handling** (`cra-art13-vulnerability-handling`; CRA Article 13(8)): current, outcome AT_RISK. Applies from 2027-12-11.' \
+    "current: state, outcome and applies_from"
+  assert_line_eq out.md '- **Access control and data protection** (`cra-annex1-access-data-protection`; CRA Annex I, Part I, point (2)(d)-(g)): not current. Applies from 2027-12-11.' \
+    "not_current: no outcome"
+  assert_line_eq out.md '- **Reporting of severe incidents** (`cra-art14-severe-incident-reporting`; CRA Article 14(3)-(5)): no event. Applies from 2026-09-11.' \
+    "Article 14 date"
+  assert_line_eq out.md '- **applies from**: Fixture legend applies_from: the date of the Regulation.' \
+    "applies_from legend copied verbatim"
+
+  # Nothing of the record.
+  assert_file_not_contains out.md 'cra-record-only-marker' "no ruleset of record.results"
+  assert_file_not_contains out.md 'Record only reason marker' "no reason of record.results"
+  assert_file_not_contains out.md '2098-01-01' "no date of record.results"
+  assert_file_not_contains out.md '1111111111' "no source_commit"
+
+  # A malformed date reads as unreadable; a null one is left out.
+  _filter summary_full "$FIXTURES_FILTERS/response-0141-odd.json" odd.md -r
+  assert_line_eq odd.md '- **Security updates** (`cra-art13-security-updates`; CRA Article 13(8)-(9) and Annex I, Part II, point (8)): no verdict. Applies from (unreadable).' \
+    "malformed applies_from"
+  assert_file_not_contains odd.md 'datemarker' "malformed applies_from not echoed"
+  assert_line_eq odd.md '- **Secure design** (`cra-annex1-secure-design`; CRA Annex I, Part I, points (1) and (2)(j)-(k)): current, outcome SATISFIED.' \
+    "null applies_from left out"
+}
+
+test_intent_summary_full_lists_an_unknown_ruleset_raw_never_drops_it() {
+  _filter summary_full "$FIXTURES_FILTERS/response-0141-odd.json" odd.md -r
+  assert_line_eq odd.md '| `cra-future-obligation` | not documented | - |' "unknown id kept in the table"
+  assert_line_eq odd.md '- `cra-future-obligation` (an obligation this version of the Action does not know): not documented. Applies from 2030-01-01.' \
+    "unknown id listed raw in the details"
+  assert_line_eq odd.md '  - This version of the Action does not know which file documents it.' \
+    "no file invented for an unknown id"
+  assert_line_eq odd.md '- `cra-future-event` (an obligation this version of the Action does not know): no event.' \
+    "unknown id without applies_from"
+  # An id outside its closed pattern is listed, as unreadable.
+  assert_line_eq odd.md '- `(unreadable)`: current, outcome VIOLATED.' "ill-formed id listed as unreadable"
+  assert_file_not_contains odd.md 'injected' "ill-formed id not echoed"
+}
+
+test_intent_summary_full_prints_reasons_only_of_current_non_satisfied() {
+  _filter summary_full "$FIXTURES_FILTERS/response-0141.json" out.md -r
+  assert_line_eq out.md '  - Reason: Fixture reason one: the scan lists findings open for longer than the rule allows.' \
+    "reason sentence of a current AT_RISK"
+  assert_line_eq out.md '    - Fields the rule reads: `sbom`: `components`, `metadata.component.bom-ref`; `vuln_scan`: `Results[].Vulnerabilities[].Severity`' \
+    "fields grouped by category"
+  assert_line_eq out.md '  - Reason: Fixture reason two: the disclosure report does not state every obligation.' \
+    "first reason of a current VIOLATED"
+  assert_line_eq out.md '  - Reason: Fixture reason three, with no fields.' "second reason"
+  assert_line_eq out.md '  - The answer gives no reason for this outcome.' "reasons: [] says so"
+  # Never the reasons of a stale verdict, nor anything else of a reason.
+  assert_file_not_contains out.md 'Fixture history reason' "no reason under last_verdict"
+  assert_file_not_contains out.md 'historymarker' "no field under last_verdict"
+  assert_file_not_contains out.md 'CRA.Fixture' "rule ids not printed"
+
+  _filter summary_full "$FIXTURES_FILTERS/response-0141-odd.json" odd.md -r
+  assert_file_not_contains odd.md 'Satisfied reason marker' "no reason of a SATISFIED"
+}
+
+test_intent_summary_full_never_echoes_markup_from_a_reason() {
+  local needle n
+  _filter summary_full "$FIXTURES_FILTERS/response-0141-odd.json" odd.md -r
+  for needle in '<img' 'onerror' '**bold**' '[link]' '| pipe' 'heading marker' \
+                'Hostile' 'www.example' 'pathmarker' '<b>' 'Bad Category'; do
+    assert_file_not_contains odd.md "$needle" "reason markup not echoed: [$needle]"
+  done
+  # Seven ill-formed reasons (markup, markdown, pipe, newline, autolink,
+  # a number, not an object): seven unreadable lines, none dropped.
+  grep -c -F -x -- '  - Reason: (unreadable)' odd.md > n.raw || true
+  _lf n.raw n
+  n="$(cat n)"
+  assert_eq 7 "$n" "one unreadable line per ill-formed reason"
+  assert_line_eq odd.md '    - Fields the rule reads: `(unreadable)`: `ok.path`, `(unreadable)`; `sbom`: `(unreadable)`' \
+    "ill-formed fields read as unreadable"
+}
+
+test_intent_summary_full_shows_no_event_as_its_own_state() {
+  _filter summary_full "$FIXTURES_FILTERS/response-0141.json" out.md -r
+  assert_line_eq out.md '| `cra-art14-incident-reporting` | no event | - |' "table row of no_event"
+  assert_line_eq out.md '- **Reporting of actively exploited vulnerabilities** (`cra-art14-incident-reporting`; CRA Article 14(1)-(2)): no event. Applies from 2026-09-11.' \
+    "details line of no_event"
+  assert_line_eq out.md '  - No event on record: nothing was evaluated, and no document is missing (see the legend).' \
+    "no_event is not a missing document"
+  assert_file_not_contains out.md 'vulnerability_notification_report' "no file asked for an event obligation"
+  assert_file_not_contains out.md 'severe_incident_report' "no file asked for an event obligation"
+  assert_file_not_contains out.md '(unknown status)' "no_event is a known status"
+  assert_line_eq out.md '- **no event**: Fixture legend no event: nothing was evaluated, and this is not a missing document.' \
+    "no_event legend verbatim"
+
+  # A no_event without its legend entry: the line says it is missing.
+  _filter summary_full "$FIXTURES_FILTERS/response-0141-odd.json" odd.md -r
+  assert_line_eq odd.md '- **no event**: (missing from the answer)' "missing no_event legend not invented"
+}
+
+test_intent_summary_full_names_the_file_that_documents_an_obligation() {
+  _filter summary_full "$FIXTURES_FILTERS/response-0141.json" out.md -r
+  assert_line_eq out.md '  - Documented by `.seetrex/attestations/secure_design_report.json`.' \
+    "attestation-only obligation"
+  assert_line_eq out.md '  - Documented by `.seetrex/attestations/manufacturer_governance_report.json`.' \
+    "category name differs from the ruleset name"
+  assert_line_eq out.md '  - Documented by `.seetrex/attestations/third_party_components_report.json`, read together with the SBOM that the Action produces on each push.' \
+    "attestation plus SBOM"
+
+  # An obligation read from the SBOM and the scan only names no file.
+  jq '(.results.obligations[] | select(.ruleset_id == "cra-art13-vulnerability-handling"))
+        |= {ruleset_id, applies_from, status: "not_documented"}' \
+    "$FIXTURES_FILTERS/response-0141.json" > gen.json
+  _filter summary_full gen.json gen.md -r
+  assert_line_eq gen.md '  - Read from the SBOM and the vulnerability report that the Action produces on each push; no attestation file documents it.' \
+    "SBOM and scan obligation"
+  assert_file_not_contains gen.md 'attestations/sbom' "no attestation file for the SBOM"
+  assert_file_not_contains gen.md 'attestations/vuln_scan' "no attestation file for the scan"
+}
+
+test_intent_summary_full_renders_an_answer_without_the_new_fields() {
+  local needle
+  # response-violated.json has the shape of server 0.1.40.
+  _filter summary_full "$FIXTURES_FILTERS/response-violated.json" old.md -r
+  for needle in 'Applies from' 'Reason:' 'no reason' '**no event**' '**applies from**' '(missing from the answer)'; do
+    assert_file_not_contains old.md "$needle" "0.1.40 answer: no [$needle]"
+  done
+  assert_line_eq old.md '- **Vulnerability handling** (`cra-art13-vulnerability-handling`; CRA Article 13(8)): current, outcome VIOLATED.' \
+    "0.1.40 answer still gets title and source"
+
+  # The 0.1.41 fixture stripped of every new field renders without them.
+  jq 'del(.results.obligations[].applies_from, .results.obligations[].reasons,
+          .results.legend.no_event, .results.legend.applies_from)
+      | (.results.obligations[] | select(.status == "no_event") | .status) = "not_documented"' \
+    "$FIXTURES_FILTERS/response-0141.json" > stripped.json
+  _filter summary_full stripped.json stripped.md -r
+  for needle in 'Applies from' 'Reason:' 'no reason' 'no event' '**applies from**' '(missing from the answer)'; do
+    assert_file_not_contains stripped.md "$needle" "stripped answer: no [$needle]"
+  done
+  assert_line_eq stripped.md '- **Coordinated vulnerability disclosure** (`cra-annex1p2-cvd-disclosure`; CRA Annex I, Part II, points (4)-(6)): current, outcome VIOLATED.' \
+    "stripped answer: outcome without reasons"
+}
+
+test_intent_summary_counters_counts_no_event_and_keeps_new_fields_out() {
+  local needle
+  _filter summary_counters "$FIXTURES_FILTERS/response-0141.json" out.md -r
+  assert_eq "$(cat "$FIXTURES_FILTERS/response-0141.counters.md")" "$(cat out.md)" \
+    "counters summary of response-0141"
+  assert_line_eq out.md '- no event: 2' "no_event counted under its own label"
+  assert_file_not_contains out.md 'other' "no_event is not counted as other"
+  for needle in 'Applies' '2027-12-11' '2026-09-11' 'Fixture' 'Reason' 'attestations' 'cra-' 'AT_RISK'; do
+    assert_file_not_contains out.md "$needle" "counters: no [$needle]"
+  done
+  # Without any no_event, no line for it (the 0.1.40 output is unchanged).
+  _filter summary_counters "$FIXTURES_FILTERS/response-violated.json" old.md -r
+  assert_file_not_contains old.md 'no event' "no no_event line without one"
 }
 
 # ---------------------------------------------------------------- dry_run.jq

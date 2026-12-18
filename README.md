@@ -33,6 +33,17 @@ evaluates them deterministically against a rule catalogue derived from the
 Cyber Resilience Act (CRA) and appends the outcome to a hash-chained,
 append-only record kept for your repository.
 
+Before anything is scanned, a run asks Seetrex whether it would accept it:
+it sends the OIDC token of the run and the literal body `{"check":true}`, and
+no document. When Seetrex refuses the run (the owner is not admitted, the
+branch is not the one recorded for the repository, the repository asked to
+close its record or is deactivated, among others), the run stops there with a
+fixed line, and nothing is scanned or sent. When Seetrex cannot be reached or
+is limiting requests, the run stops with a warning, like a push that cannot be
+delivered. A dry run sends no check. The check needs the Seetrex service as
+deployed from December 2026 on; an earlier service refuses it, and the run
+stops without scanning.
+
 What you get back, in the same job:
 
 - in the job summary, with `summary: full` (the default), the status of each
@@ -104,7 +115,13 @@ The result is the run artifact `seetrex-proposals`: per category a
 left to you), and a `<category>.review.md` that shows each proposed `true` as
 `path:lines` with the quoted lines taken from your commit, each `false` as
 "not found", and each field left to you as "decide yourself". The job summary
-shows only paths and line numbers.
+shows only paths and line numbers. The job log and the summary also say
+whether the model was consulted for this proposal and, when it was not, why
+(for example: no document was sent, Seetrex withheld every document because
+each looked like it carried a credential, or the reader's allowance is used
+up), that categories then shown as "nothing found" were searched by the
+detectors only, and whether document text left Seetrex for the external LLM
+provider in this request: yes, no, or unknown when Seetrex could not tell.
 
 Nothing takes effect until a person commits it. The Action reads only `*.json`
 files in `.seetrex/attestations/`, so a proposal counts only once someone
@@ -158,6 +175,10 @@ jobs:
 
 Sent to `api.seetrex.com`:
 
+- first, before anything is scanned and in a live run only (never in a dry
+  run, nor with `request-repin` or `request-close`): the OIDC token of the run
+  and the literal body `{"check":true}`, nothing else. If Seetrex refuses the
+  run, nothing below is sent. The push then asks the runner for a fresh token;
 - the CycloneDX SBOM, reduced to the fields the evaluation uses;
 - the Trivy vulnerability report, reduced to the fields the evaluation uses;
   `Metadata.Author`, `Metadata.Committer` and `Metadata.CommitMsg` are removed

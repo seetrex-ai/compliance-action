@@ -1,0 +1,37 @@
+{
+  "repo_slug": "gh-987654321",
+  "appended": 0,
+  "last_ordinal": 4,
+  "quota": "ok",
+  "results": {
+    "evaluated_at": "2099-09-09T09:09:09Z",
+    "scan_created_at": null,
+    "obligations": [
+      {"ruleset_id": "cra-art13-vulnerability-handling", "applies_from": "2027-12-11", "status": "current", "version": 4, "outcome": "VIOLATED", "ordinal": 1, "source_commit": null,
+       "reasons": [
+         {"rule": "CRA.Fixture.hostile_markup", "sentence": "Hostile <img src=x onerror=alert(1)> marker",
+          "fields": [{"category": "sbom", "path": "components`<b>pathmarker</b>"}, {"category": "Bad Category", "path": "ok.path"}, "not an object"]},
+         {"rule": "CRA.Fixture.hostile_md", "sentence": "Hostile **bold** and [link](https:x) marker", "fields": []},
+         {"rule": "CRA.Fixture.hostile_pipe", "sentence": "Hostile | pipe marker", "fields": []},
+         {"rule": "CRA.Fixture.hostile_newline", "sentence": "Hostile first line\n# heading marker", "fields": []},
+         {"rule": "CRA.Fixture.hostile_autolink", "sentence": "Hostile see www.example.invalid marker", "fields": []},
+         {"rule": "CRA.Fixture.not_a_string", "sentence": 42, "fields": null},
+         "not an object"
+       ]},
+      {"ruleset_id": "cra-future-obligation", "applies_from": "2030-01-01", "status": "not_documented"},
+      {"ruleset_id": "cra-future-event", "status": "no_event"},
+      {"ruleset_id": "cra-art13-security-updates", "applies_from": "<script>datemarker</script>", "status": "no_verdict"},
+      {"ruleset_id": "cra-annex1-secure-design", "applies_from": null, "status": "current", "version": 1, "outcome": "SATISFIED", "ordinal": 2, "source_commit": null,
+       "reasons": [{"rule": "CRA.Fixture.satisfied", "sentence": "Satisfied reason marker never shown.", "fields": []}]},
+      {"ruleset_id": "cra-art13-vulnerability-handling|injected", "status": "current", "outcome": "VIOLATED",
+       "reasons": [{"rule": "CRA.Fixture.x", "sentence": "Reason of an unreadable id.", "fields": []}]}
+    ],
+    "legend": {
+      "current": "Odd legend current.",
+      "not_current": "Odd legend not current.",
+      "no_verdict": "Odd legend no verdict.",
+      "not_documented": "Odd legend not documented."
+    }
+  },
+  "record": null
+}

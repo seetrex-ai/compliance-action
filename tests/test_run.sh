@@ -577,9 +577,9 @@ test_intent_trivy_download_fails_on_wrong_sha256() {
 
 test_intent_body_contains_only_declared_fields() {
   # INTENT: the push body carries only the fields the server declares
-  # (deny_unknown_fields): sbom, trivy, attestations, trivy_left_out; the
+  # (it refuses unknown fields): sbom, trivy, attestations, trivy_left_out; the
   # last only as `true` and never with trivy; body_check.jq refuses more.
-  # CONTEXT: plan D1 §1 (ActionPushRequest) and §2 (trivy_left_out).
+  # CONTEXT: plan D1 §1 (the push request) and §2 (trivy_left_out).
   # EXPIRES IF: the server's request schema changes.
   setup_case
   local body rc
@@ -685,8 +685,10 @@ test_intent_scan_that_does_not_fit_is_left_out_before_sending() {
   run_action
   assert_rc 1
   assert_line_eq "$RUN_STDOUT" "$L_TOO_LARGE" "(c) fixed line"
+  # The check ran before the scan (its own token); no push, no second token.
+  assert_eq 1 "$(check_call_count)" "(c) the check, before the scan"
   assert_eq 0 "$(api_call_count)" "(c) no POST"
-  assert_eq 0 "$(token_call_count)" "(c) no token"
+  assert_eq 1 "$(token_call_count)" "(c) the check's token only"
 }
 
 test_intent_sbom_subject_name_does_not_depend_on_workdir() {
@@ -800,7 +802,7 @@ test_intent_retries_with_backoff_on_outages_and_non_json() {
   # INTENT: 503, 408, 5xx and a 200 that is not JSON are retried with the
   # 10 s / 30 s backoff; an outage that outlasts the retries only warns.
   # CONTEXT: see the retry policy above.
-  # EXPIRES IF: the server's idempotency (action_router.rs:319-326) goes away.
+  # EXPIRES IF: the server's idempotency of a push goes away.
   setup_case
   set_api_response 503 "$FIXTURES_RUN/resp-503.json"
   set_api_response 503 "$FIXTURES_RUN/resp-503.json"
@@ -827,7 +829,7 @@ test_intent_retries_on_rate_and_transport_but_never_on_budget() {
   # new_repository_budget_reached is not (even with a Retry-After); all of
   # them warn, and fail the job only with strict.
   # CONTEXT: see the retry policy above.
-  # EXPIRES IF: the server's idempotency (action_router.rs:319-326) goes away.
+  # EXPIRES IF: the server's idempotency of a push goes away.
   setup_case
   set_api_response 429 "$FIXTURES_RUN/resp-429-rate.json"
   _retry_case 3 "10 30" 0
@@ -857,7 +859,7 @@ test_intent_no_retry_on_a_verdict_and_quota_only_warns() {
   # the quota reached is kept and only warns, unless strict.
   # CONTEXT: see the retry policy above; review A-I4 of D1:
   # repository_not_supported is a verdict, not our outage.
-  # EXPIRES IF: the server's idempotency (action_router.rs:319-326) goes away.
+  # EXPIRES IF: the server's idempotency of a push goes away.
   local s
   for s in 400 401 403 409 413; do
     setup_case
@@ -963,7 +965,8 @@ test_intent_requests_are_authenticated_and_bounded() {
   run_action
   assert_rc 0
   tok="$(_first_call_with_prefix https://token.invalid/)"
-  api="$(_first_call_with_prefix https://api.seetrex.com/)"
+  # The push, not the check that precedes it on the same URL.
+  api="$(push_calls | head -n 1)"
   dl="$(_first_call_with_prefix "$TRIVY_DOWNLOAD_PREFIX")"
   assert_ne "" "$tok" "a token call was made"
   assert_ne "" "$api" "a push was made"
@@ -1601,8 +1604,9 @@ test_intent_a_400_message_is_shown_only_when_plain() {
 
 test_intent_body_that_fails_its_own_check_is_never_sent() {
   # INTENT: run.sh checks the body with bin/filters/body_check.jq before
-  # asking for a token: a body the check refuses stops the run with exit 1,
-  # no token request and no POST.
+  # asking for the push's token: a body the check refuses stops the run with
+  # exit 1, no push token and no POST (only the check, which precedes the
+  # scan, has been sent).
   # CONTEXT: review A-I6 of D1: no test made the check fail, so a run.sh
   # that skipped it would have passed.
   # EXPIRES IF: the server's request schema check moves out of the Action.
@@ -1612,7 +1616,9 @@ test_intent_body_that_fails_its_own_check_is_never_sent() {
   run_action
   assert_rc 1
   assert_line_eq "$RUN_STDOUT" "The request body failed its own check: nothing was sent." "fixed line"
-  assert_eq 0 "$(token_call_count)" "no token request"
+  # The check ran before the scan (its own token); no push, no second token.
+  assert_eq 1 "$(check_call_count)" "the check, before the scan"
+  assert_eq 1 "$(token_call_count)" "the check's token only"
   assert_eq 0 "$(api_call_count)" "no POST"
 }
 

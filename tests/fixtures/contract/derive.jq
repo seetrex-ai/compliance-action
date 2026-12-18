@@ -16,8 +16,8 @@
 # has no envelope: leaves is null. A leaf of another shape is an error: the
 # runner only knows booleans.
 # detector_targets: per detector id, the {category, field} pairs a fact of
-# that detector may back (DetectorId::targets() of the Seetrex repository,
-# copied in detector-targets.json: the schemas do not carry it). Checked
+# that detector may back (the Seetrex reader's detector map, copied in
+# detector-targets.json: the schemas do not carry it). Checked
 # here against the schemas: the ids are exactly the catalogue, every target
 # is a layer-D field of its category, every layer-D field has a detector.
 
@@ -40,7 +40,7 @@ def citation_refs:
 | $targets[0].targets as $t
 | {
     contract: 1,
-    derived_from: "reader contract 1, Seetrex repository commit 8f4e1ac5 (crates/compliance/reader/contract), by tests/fixtures/contract/derive.jq",
+    derived_from: "reader contract 1, Seetrex contract set 2026-12-a, by tests/fixtures/contract/derive.jq",
     model_documents: $req[0]["$defs"].model_document_path.enum,
     detector_ids: $facts[0]["$defs"].detector_id.enum,
     categories: (

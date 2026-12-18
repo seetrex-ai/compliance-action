@@ -9,9 +9,12 @@
 # are in each `status`, under fixed labels. Never an `outcome`, a ruleset id
 # (`cra-...`), the legend, a `skipped` name, `evaluated_at`,
 # `scan_created_at`, nor anything of `.record`. A status outside the closed
-# list of the server (current | not_current | no_verdict | not_documented,
-# seetrex repo crates/compliance/src/api/action_router.rs ObligationState
-# :860) is counted under "other", never echoed.
+# list of the server (current | not_current | no_verdict | not_documented |
+# no_event, the Seetrex push answer, section «The answer» of its
+# documentation) is counted
+# under "other", never echoed. `no_event` (server 0.1.41 on) gets its line
+# only when some obligation has it, so the summary of an answer without it
+# (server 0.1.40) is unchanged.
 
 def obligations:
   if type == "object" and (.results | type) == "object"
@@ -21,7 +24,7 @@ def obligations:
 def count_of($s):
   [obligations[] | select(type == "object" and .status == $s)] | length;
 
-def known: "current", "not_current", "no_verdict", "not_documented";
+def known: "current", "not_current", "no_verdict", "not_documented", "no_event";
 
 "## Seetrex Compliance",
 "",
@@ -31,6 +34,7 @@ def known: "current", "not_current", "no_verdict", "not_documented";
 "- not current: \(count_of("not_current"))",
 "- no verdict: \(count_of("no_verdict"))",
 "- not documented: \(count_of("not_documented"))",
+(count_of("no_event") | if . > 0 then "- no event: \(.)" else empty end),
 ([obligations[] | select((type == "object" and (.status | IN(known))) | not)]
  | length
  | if . > 0 then "- other: \(.)" else empty end)

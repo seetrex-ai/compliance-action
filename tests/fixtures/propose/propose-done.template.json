@@ -1,6 +1,12 @@
 {
-  "version": 1,
+  "version": 2,
   "status": "done",
+  "model": {
+    "status": "consulted",
+    "text_sent": "yes",
+    "candidates": 4,
+    "dropped": 1
+  },
   "proposals": {
     "third_party_components_report": {
       "state": "ready",

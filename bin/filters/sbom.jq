@@ -9,17 +9,17 @@
 # Whitelist, recursive (plan section 3 step 11):
 #   root       bomFormat, specVersion, metadata.component, components,
 #              dependencies (verbatim)
-#   component  bom-ref + COMPONENT_SUBSTANTIVE_FIELDS + components (nested
+#   component  bom-ref + the substantive fields + components (nested
 #              components reduced the same way, at every level)
-# Ground truth (seetrex repo, crates/compliance/src/connectors/cyclonedx/mod.rs):
-#   COMPONENT_SUBSTANTIVE_FIELDS at :562-564 (type, group, name, version, purl,
-#   cpe, swid, scope, hashes, licenses); nested `components` normalized at
-#   :600-603; the root whitelist of normalize_cyclonedx at :173-249. The server
-#   resolves the subject's depth-1 graph from `dependencies` and the `bom-ref`s
-#   BEFORE dropping them (:189-211, :401), so both must travel.
+# Ground truth (the Seetrex server's CycloneDX reader): the substantive
+#   fields of a component (type, group, name, version, purl, cpe, swid,
+#   scope, hashes, licenses); nested `components` normalized the same way;
+#   a whitelist of root keys. The server resolves the subject's depth-1
+#   graph from `dependencies` and the `bom-ref`s BEFORE dropping them, so
+#   both must travel.
 # A key is written only if the original has it: `metadata.component: null`
 # would turn a document without a subject into a 400, and an absent
-# `dependencies` means "no graph declared" (:200-209), not an empty one.
+# `dependencies` means "no graph declared", not an empty one.
 # What is not a JSON object/array where the server expects one is passed on
 # untouched, so the server refuses it exactly as it would refuse the original.
 

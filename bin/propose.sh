@@ -40,16 +40,19 @@
 #   4. Dry run: lists the facts, the scan and the documents that would be sent
 #      and stops. No token, no request.
 #   5. Live: the categories whose obligations the push left not_documented
-#      (from <work>/resp), POST /v1/action/propose {version, start} with a
-#      fresh OIDC token; a 202 {ticket} is polled with a fresh token each
+#      (from <work>/resp), POST /v1/action/propose {version: 2, start} with a
+#      fresh OIDC token; a 202 {ticket} is polled ({version: 2, ticket}: the
+#      version is per request, polls included) with a fresh token each
 #      time, with backoff, until 200 {status: done}, or until 40 polls or 10
-#      minutes (waits plus elapsed time) run out.
+#      minutes (waits plus elapsed time) run out. Exchange version 2 is
+#      version 1 plus `model` in the done answer
+#      (tests/fixtures/contract/propose-response-2.schema.json).
 #   6. Every citation is checked here: its field must be citable in its
 #      category by its layer (contract), a layer-M citation must name a
 #      document this run sent, a layer-D citation must be exactly a fact this
 #      run sent ({path, line_start, line_end} and its hash) of a detector
 #      whose targets (detector_targets of the contract file, from
-#      DetectorId::targets()) name that field of that category, the scan citation
+#      the reader's detector map) name that field of that category, the scan citation
 #      must carry exactly the three values sent; a line citation is then
 #      rehydrated from the local file and its quote_sha256 compared. Anything
 #      else is dropped. Two citations for one field reject the category whole
@@ -67,7 +70,13 @@
 #      quote rehydrated here, each false as "not found", each pending field as
 #      "decide yourself". security_updates_policy is never proposed: only its
 #      review.md, whatever the answer says. Job summary per obligation
-#      (filters/summary_proposals.jq): only paths and lines.
+#      (filters/summary_proposals.jq): only paths and lines. Then, in the log
+#      and the summary, whether the model was consulted and, if not, why, and
+#      whether document text left for the external LLM provider: fixed lines
+#      chosen by the closed values of `model` (model_lines); no text of the
+#      answer is ever printed. A done answer without `model` says so and
+#      changes nothing else. A server that does not speak version 2 refuses
+#      the start with a 400: that is the "refused the proposal request" path.
 #
 # Exit 0: proposals written, nothing to propose, or a dry run. Exit 1: the
 # reader could not be used; the warning is already printed, and run.sh turns
@@ -85,7 +94,7 @@ readonly MAX_DOCS=12
 readonly MAX_POLLS=40
 readonly MAX_WAIT=600
 readonly MAX_SCANNED_PACKAGES=1000000
-# Ruleset -> attestable category (OSS_CATEGORY_RULESETS of the server; the
+# Ruleset -> attestable category (the server's map; the
 # vulnerability-handling ruleset has no attestable category).
 readonly CATEGORY_MAP='{
   "cra-art13-third-party-components": "third_party_components_report",
@@ -326,7 +335,7 @@ fi
 
 jq -c -n --slurpfile facts "$P/facts.json" --slurpfile obl "$P/obligations.json" \
   --slurpfile docs "$P/documents.json" --slurpfile scan "$P/scan.json" '
-  {version: 1,
+  {version: 2,
    start: ({categories: ([$obl[0][].category] | unique), facts: $facts[0].facts}
            + (if ($docs[0] | length) > 0 then {documents: $docs[0]} else {} end)
            + (if $scan[0] != null then {scan: $scan[0]} else {} end))}' \
@@ -435,7 +444,7 @@ while [ "$HTTP" = 202 ] && [ "$status" = pending ]; do
     delay=$((delay * 2))
     [ "$delay" -le 30 ] || delay=30
   fi
-  printf '{"version":1,"ticket":"%s"}' "$ticket" > "$P/poll.json"
+  printf '{"version":2,"ticket":"%s"}' "$ticket" > "$P/poll.json"
   fetch_token
   post_body "$P/poll.json"
   status="$(resp_status)"
@@ -444,6 +453,69 @@ if ! { [ "$HTTP" = 200 ] && [ "$status" = "done" ]; }; then
   propose_failure
 fi
 jq -e '(.proposals | type) == "object"' "$P/resp" > /dev/null 2>&1 || propose_failure
+
+# ------------------------------------------------- 6b. state of the model
+# model_lines: what `model` of the done answer says, as fixed lines only. jq
+# reduces it to one line of closed tokens (the rules of
+# propose-response-2.schema.json, $defs.model: the status, the text_sent its
+# status allows, integer counts in 0..1000000 with dropped <= candidates, no
+# other key), `absent` without `model`, `unreadable` otherwise; bash picks
+# the text by those tokens alone. Called before the last line of the step,
+# whatever the categories came to (also when every one is nothing found).
+model_lines() {
+  local state status ts c d
+  state="$(jq -r '
+    def count: type == "number" and . == floor and . >= 0 and . <= 1000000;
+    if type != "object" or (has("model") | not) then "absent"
+    else .model as $m
+    | if ($m | type) != "object" then "unreadable"
+      elif $m.status == "consulted" then
+        (if ($m | keys) == ["candidates", "dropped", "status", "text_sent"] and $m.text_sent == "yes"
+            and ($m.candidates | count) and ($m.dropped | count) and $m.dropped <= $m.candidates
+         then "consulted yes \($m.candidates | floor) \($m.dropped | floor)" else "unreadable" end)
+      elif ($m.status | IN("not_requested", "no_open_fields", "documents_withheld")) then
+        (if ($m | keys) == ["status", "text_sent"] and $m.text_sent == "no"
+         then "\($m.status) no" else "unreadable" end)
+      elif ($m.status | IN("rate_limited", "closed", "unavailable", "answer_discarded")) then
+        (if ($m | keys) == ["status", "text_sent"] and ($m.text_sent | IN("yes", "no", "unknown"))
+         then "\($m.status) \($m.text_sent)" else "unreadable" end)
+      else "unreadable" end
+    end' "$P/resp" 2> /dev/null || true)"
+  state="${state%$'\r'}"
+  read -r status ts c d <<< "$state"
+  case "$status" in
+    absent)
+      say "Seetrex did not say whether the model was consulted."
+      return 0
+      ;;
+    consulted)
+      if ! [[ "$c" =~ ^[0-9]{1,7}$ && "$d" =~ ^[0-9]{1,7}$ ]]; then
+        say "Seetrex's answer about the model could not be read."
+        return 0
+      fi
+      say "The model was consulted: it returned $c candidates; $d of them did not reach the proposals."
+      ;;
+    not_requested) say "The model was not consulted: no document was sent with the request." ;;
+    no_open_fields) say "The model was not consulted: no requested category has a field the model reads." ;;
+    documents_withheld) say "The model was not consulted: Seetrex's reader withheld every document, each looked like it carried a credential." ;;
+    rate_limited) say "The model was not consulted: the reader's allowance is used up (its weekly rate, this repository's reads for the month or the owner's allowance for the month; Seetrex does not say which)." ;;
+    closed) say "The model was not consulted: the reader's model part is closed, or gave no reading for this request." ;;
+    unavailable) say "The model was not consulted: Seetrex's reader could not be reached, or failed." ;;
+    answer_discarded) say "The model was not consulted: Seetrex discarded the reader's answer." ;;
+    *)
+      say "Seetrex's answer about the model could not be read."
+      return 0
+      ;;
+  esac
+  if [ "$status" != consulted ]; then
+    say 'Categories shown as "nothing found" were searched by the detectors only.'
+  fi
+  case "$ts" in
+    yes) say "Document text left Seetrex for the external LLM provider in this request: yes." ;;
+    no) say "Document text left Seetrex for the external LLM provider in this request: no." ;;
+    unknown) say "Document text left Seetrex for the external LLM provider in this request: unknown (Seetrex could not tell)." ;;
+  esac
+}
 
 # --------------------------------------------------- 7. check citations
 # Only the requested categories that have an envelope, only the citable
@@ -686,5 +758,6 @@ if jq -r -f "$FILTERS/summary_proposals.jq" "$P/summary.in" > "$P/summary.md" 2>
 else
   warn "The proposals summary could not be rendered."
 fi
+model_lines
 say "Seetrex proposed attestations for review: $n_kept citations kept, $n_dropped dropped (not verified against this commit), $n_files files in the seetrex-proposals artifact."
 exit 0

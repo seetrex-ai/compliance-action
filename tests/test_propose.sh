@@ -88,13 +88,11 @@ _first_propose_body() {
   printf '%s\n' "$(curl_call_dir "$n")/body"
 }
 
+# Pushes only: the check of run.sh goes to the same URL and is not counted.
 _push_call_count() {
-  local n=0 i c
-  c="$(curl_count)"
-  for ((i = 1; i <= c; i++)); do
-    if [ "$(curl_call "$i" url)" = "$SEETREX_PUSH_URL" ]; then
-      n=$((n + 1))
-    fi
+  local n=0 i
+  for i in $(push_calls); do
+    n=$((n + 1))
   done
   printf '%s\n' "$n"
 }
@@ -138,7 +136,7 @@ test_intent_reader_action_sends_nothing_when_propose_is_off() {
   assert_rc 0
   assert_eq 1 "$(api_call_count)" "one call to Seetrex: the push"
   assert_eq 0 "$(_propose_call_count)" "no call to the propose route"
-  assert_eq 1 "$(token_call_count)" "one token"
+  assert_eq 2 "$(token_call_count)" "two tokens: the check and the push"
   assert_file_not_contains "$RUN_STDOUT" "propos" "nothing about proposals in the log"
   assert_file_not_contains "$RUN_STDOUT" "Facts the detectors" "no detector output"
   assert_file_not_contains "$GITHUB_OUTPUT" "proposals=" "no proposals output"
@@ -302,7 +300,7 @@ test_intent_detectors_never_send_text() {
   run_action propose=true
   assert_rc 0
   body="$(_first_propose_body)"
-  assert_json "$body" 'keys == ["start", "version"] and .version == 1' "top-level keys"
+  assert_json "$body" 'keys == ["start", "version"] and .version == 2' "top-level keys (exchange version 2)"
   assert_json "$body" '.start | keys == ["categories", "facts", "scan"]' "start: categories, facts and the scan counts only, no documents"
   assert_json "$body" '.start.categories | sort == ["cvd_disclosure_report", "secure_config_report", "secure_design_report", "security_updates_policy", "third_party_components_report"]' \
     "the not_documented categories of the push answer"
@@ -318,9 +316,9 @@ test_intent_detectors_never_send_text() {
     assert_file_not_contains "$GITHUB_STEP_SUMMARY" "$s" "the summary carries [$s]"
   done
   assert_file_not_contains "$body" '"text"' "no text field anywhere in the request"
-  # The push body did not change either (call 3: download, token, push).
+  # The push body did not change either.
   assert_eq 1 "$(_push_call_count)" "one push"
-  assert_json "$(curl_call_dir 3)/body" 'keys == ["sbom", "trivy"]' "the push body is the usual one"
+  assert_json "$(push_call_dir 1)/body" 'keys == ["sbom", "trivy"]' "the push body is the usual one"
 }
 
 test_intent_model_list_is_fixed_names_only() {
@@ -356,7 +354,7 @@ test_intent_model_list_is_fixed_names_only() {
   assert_file_not_contains "$ACTION_ROOT/bin/propose.sh" 'find "$TREE"' "no search of the tree for documents"
   # The list propose.sh reads is the contract's (the copy of the schema in
   # tests/fixtures/contract), in its order; propose.sh has no list of its own.
-  assert_eq "$(jq -c '."$defs".model_document_path.enum' "$CONTRACT_FIXTURES/propose-request.schema.json" | tr -d '\r')" \
+  assert_eq "$(jq -c '."$defs".model_document_path.enum' "$CONTRACT_FIXTURES/propose-request-2.schema.json" | tr -d '\r')" \
     "$(jq -c '.model_documents' "$ACTION_ROOT/bin/contract/reader-contract-1.json" | tr -d '\r')" "the runtime list is the contract's"
   assert_file_not_contains "$ACTION_ROOT/bin/propose.sh" 'CHANGELOG.md' "no list of names of its own in propose.sh"
   # Files of the contract's list are sent (PRIVACY.md, .github/THREAT_MODEL.md);
@@ -503,14 +501,14 @@ test_intent_pending_proposal_is_not_a_json_attestation() {
   set_api_response 200 "$FIXTURES_PROPOSE/push-200.json"
   run_action
   assert_rc 0
-  assert_json "$(curl_call_dir 3)/body" 'has("attestations") | not' "a .json.pending under .seetrex/attestations/ is not sent"
+  assert_json "$(push_call_dir 1)/body" 'has("attestations") | not' "a .json.pending under .seetrex/attestations/ is not sent"
   # Renamed to .json, it is.
   commit_attestation "$CASE_DIR/pending.json" secure_config_report.json
   make_event private
   reset_logs
   run_action
   assert_rc 0
-  assert_json "$(curl_call_dir 3)/body" '.attestations | length == 1' "renamed to .json, the person's decision is sent"
+  assert_json "$(push_call_dir 1)/body" '.attestations | length == 1' "renamed to .json, the person's decision is sent"
 }
 
 test_intent_credential_pattern_file_is_not_sent() {
@@ -581,7 +579,7 @@ test_intent_propose_failure_never_fails_the_record() {
     assert_line_eq "$RUN_STDOUT" "::warning::Seetrex's reader is unavailable (503): no proposal; the record of this push is not affected." \
       "strict=$strict: the warning"
     assert_eq 1 "$(_propose_call_count)" "strict=$strict: one proposal request, no retry"
-    assert_eq 2 "$(token_call_count)" "strict=$strict: one token for the push, one for the proposal"
+    assert_eq 3 "$(token_call_count)" "strict=$strict: one token for the check, one for the push, one for the proposal"
     assert_no_file "$RUNNER_TEMP/seetrex-out/seetrex-proposals" "strict=$strict: no artifact"
     assert_file_not_contains "$GITHUB_OUTPUT" "proposals=" "strict=$strict: no proposals output"
   done
@@ -612,13 +610,13 @@ test_intent_propose_failure_never_fails_the_record() {
   # The 10-minute budget of waits binds before the 40 polls: 5 + 10 + 20 +
   # 18 x 30 = 575 s, and one more wait would pass 600 s.
   assert_eq 22 "$(_propose_call_count)" "the start and twenty-one polls"
-  assert_eq 23 "$(token_call_count)" "a fresh token for the push and for each of the 22 proposal requests"
+  assert_eq 24 "$(token_call_count)" "a fresh token for the check, the push and each of the 22 proposal requests"
   assert_eq 21 "$(sleep_count)" "twenty-one waits"
   assert_eq $'5\n10\n20\n30\n30' "$(sleep_log | head -n 5)" "backoff 5, 10, 20, 30, 30..."
   assert_eq 575 "$(sleep_log | awk '{ s += $1 } END { print s }')" "575 s of waits in all, under the 600 s cap"
   assert_line_eq "$RUN_STDOUT" "::warning::Seetrex's reader did not finish in time: no proposal; the record of this push is not affected." "gave up"
   for i in $(_propose_calls | tail -n +2); do
-    assert_eq '{"version":1,"ticket":"Qm9vdHN0cmFwVGlja2V0MDAwMDAwMDAwMDAwMDAwMA"}' "$(curl_call "$i" body)" "poll $i carries the ticket only"
+    assert_eq '{"version":2,"ticket":"Qm9vdHN0cmFwVGlja2V0MDAwMDAwMDAwMDAwMDAwMA"}' "$(curl_call "$i" body)" "poll $i carries the version and the ticket only"
     assert_line_eq "$(curl_call_dir "$i")/headers" "Authorization: Bearer $FAKE_JWT" "poll $i is authenticated"
   done
   grep -F -e "$FAKE_JWT" "$RUN_STDOUT" | grep -v -F -e "::add-mask::$FAKE_JWT" > "$CASE_DIR/jwt-lines" || true
@@ -632,8 +630,8 @@ test_intent_propose_failure_never_fails_the_record() {
   _assert_record_kept "done"
   assert_eq 3 "$(_propose_call_count)" "start plus two polls"
   assert_eq $'5\n10' "$(sleep_log)" "two waits"
-  assert_eq 4 "$(token_call_count)" "four tokens"
-  assert_json "$(curl_call_dir 3)/body" 'keys == ["sbom", "trivy"]' "the push body is a push"
+  assert_eq 5 "$(token_call_count)" "five tokens: check, push, start, two polls"
+  assert_json "$(push_call_dir 1)/body" 'keys == ["sbom", "trivy"]' "the push body is a push"
   assert_json "$(_first_propose_body)" '.start.categories | length == 5' "the start request"
 }
 
@@ -664,7 +662,7 @@ _push_with_mlr() {
 # done answer whose only proposal is monitoring_lifecycle_report with one
 # scan citation carrying those values.
 _mlr_response() {
-  jq -n --argjson f "$2" --argjson p "$3" --arg sha "$4" '{version: 1, status: "done", proposals: {
+  jq -n --argjson f "$2" --argjson p "$3" --arg sha "$4" '{version: 2, status: "done", proposals: {
     monitoring_lifecycle_report: {state: "needs_person",
       citations: [{field: "market_availability.no_known_exploitable_vulnerabilities", value: true,
                    source: "vuln_scan", finding_count: $f, scanned_packages: $p, report_sha256: $sha}],
@@ -672,7 +670,7 @@ _mlr_response() {
 }
 
 test_intent_propose_request_follows_the_contract() {
-  # INTENT: the proposal request is valid against propose-request.schema.json
+  # INTENT: the proposal request is valid against propose-request-2.schema.json
   # of the contract in force (copied in tests/fixtures/contract, read by a
   # validator of its own keywords): start only carries the keys of the
   # schema, every document path is in its enum, and start.scan carries the
@@ -693,17 +691,17 @@ test_intent_propose_request_follows_the_contract() {
   _queue_done
   run_action propose=true propose-with-model=true
   assert_rc 0
-  assert_json "$(curl_call_dir 3)/body" '[.sbom | fromjson | .components | .. | objects | select(has("bom-ref")) | .type] | sort == ["application", "library"]' \
+  assert_json "$(push_call_dir 1)/body" '[.sbom | fromjson | .components | .. | objects | select(has("bom-ref")) | .type] | sort == ["application", "library"]' \
     "the push sent the SBOM with an application and a library"
   body="$(_first_propose_body)"
-  assert_eq '[]' "$(_validate propose-request '' "$body")" "the start request is valid against the contract"
-  start_keys="$(jq -c '."$defs".start.properties | keys' "$CONTRACT_FIXTURES/propose-request.schema.json" | tr -d '\r')"
+  assert_eq '[]' "$(_validate propose-request-2 '' "$body")" "the start request is valid against the contract"
+  start_keys="$(jq -c '."$defs".start.properties | keys' "$CONTRACT_FIXTURES/propose-request-2.schema.json" | tr -d '\r')"
   assert_json "$body" "(.start | keys) - $start_keys == []" "start has only keys of the schema"
-  assert_json "$body" "[.start.documents[].path] - $(jq -c '."$defs".model_document_path.enum' "$CONTRACT_FIXTURES/propose-request.schema.json" | tr -d '\r') == []" \
+  assert_json "$body" "[.start.documents[].path] - $(jq -c '."$defs".model_document_path.enum' "$CONTRACT_FIXTURES/propose-request-2.schema.json" | tr -d '\r') == []" \
     "every document path is in the contract's enum"
   assert_json "$body" '.start.scan | keys == ["finding_count", "report_sha256", "scanned_packages"]' "the scan carrier"
-  push="$(curl_call_dir 3)/body"
-  assert_json "$push" 'keys == ["sbom", "trivy"]' "call 3 is the push"
+  push="$(push_call_dir 1)/body"
+  assert_json "$push" 'keys == ["sbom", "trivy"]' "the first push call is the push"
   sha="$(_sent_trivy_sha "$push")"
   assert_json "$body" ".start.scan.report_sha256 == \"$sha\"" "report_sha256 is the hash of the trivy string the push sent"
   assert_json "$body" ".start.scan.finding_count == $(jq '.trivy | fromjson | [.Results[]?.Vulnerabilities[]?] | length' "$push" | tr -d '\r')" \
@@ -711,7 +709,7 @@ test_intent_propose_request_follows_the_contract() {
   assert_json "$body" '.start.scan.finding_count == 2 and .start.scan.scanned_packages == 1' "the fixture: 2 findings over 1 library"
   # A poll is valid against the contract too.
   printf '%s' "$(curl_call "$(_propose_calls | sed -n 2p)" body)" > "$CASE_DIR/poll.json"
-  assert_eq '[]' "$(_validate propose-request '' "$CASE_DIR/poll.json")" "the poll is valid against the contract"
+  assert_eq '[]' "$(_validate propose-request-2 '' "$CASE_DIR/poll.json")" "the poll is valid against the contract"
 
   # The dry run lists the same scan.
   reset_logs
@@ -745,7 +743,7 @@ test_intent_scan_citation_kept_only_when_it_matches_the_sent_scan() {
   set_api_response 200 "$CASE_DIR/done.json"
   run_action propose=true
   assert_rc 0
-  assert_eq "$sha" "$(_sent_trivy_sha "$(curl_call_dir 3)/body")" "the dry run's hash is the push's"
+  assert_eq "$sha" "$(_sent_trivy_sha "$(push_call_dir 1)/body")" "the dry run's hash is the push's"
   assert_json "$art/monitoring_lifecycle_report.json.pending" \
     '.payload.market_availability.no_known_exploitable_vulnerabilities == true and .payload.data_lifecycle.transfer_applicable == true and .payload.data_lifecycle.secure_transfer == false' \
     "kept: the scanner true, pending fields at their fixed values"
@@ -807,7 +805,7 @@ test_intent_proposal_is_rebuilt_from_kept_citations() {
   assert_file_not_contains "$art/third_party_components_report.review.md" 'injected' "nor in the review"
   for f in "$art"/*.json "$art"/*.json.pending; do
     cat="$(jq -r .category "$f" | tr -d '\r')"
-    assert_eq '[]' "$(_validate propose-response "envelope_$cat" "$f")" "$cat: valid against envelope_$cat"
+    assert_eq '[]' "$(_validate propose-response-2 "envelope_$cat" "$f")" "$cat: valid against envelope_$cat"
     assert_eq "$(jq -c '[.payload | paths(type == "boolean") | join(".")] | sort' "$CONTRACT_FIXTURES/templates/$cat.json" | tr -d '\r')" \
       "$(jq -c '[.payload | paths(type == "boolean") | join(".")] | sort' "$f" | tr -d '\r')" "$cat: exactly the leaves of the template"
     review="$art/$cat.review.md"
@@ -884,7 +882,7 @@ test_intent_citations_only_to_sent_documents_or_facts() {
     --arg c3 "$(_lines_sha "$t/CONTRIBUTING.md" 3 3)" --arg s3 "$(_lines_sha "$t/SECURITY.md" 3 3)" \
     --arg s56 "$(_lines_sha "$t/SECURITY.md" 5 6)" '
     def c($f; $p; $a; $b; $h): {field: $f, value: true, path: $p, line_start: $a, line_end: $b, quote_sha256: $h};
-    {version: 1, status: "done", proposals: {
+    {version: 2, status: "done", proposals: {
       third_party_components_report: {state: "ready", citations: [
         c("due_diligence.process_documented"; "src/main.rs"; 1; 1; $main),
         c("component_vulnerabilities.upstream_reporting_defined"; ".github/workflows/codeql.yml"; 12; 12; $wf),
@@ -955,18 +953,18 @@ test_intent_document_not_utf8_is_left_out() {
 
 test_intent_credential_filter_ports_the_reader_patterns() {
   # INTENT: the runner's credential filter (bin/doccheck.pl) is the reader's
-  # own (services/reader/filters.py of the Seetrex repository): every
+  # own (the Seetrex reader's second pass): every
   # pattern, by name, on a case each, including assignments whose name
   # starts with a word and `_` (DB_PASSWORD, AWS_SECRET_ACCESS_KEY), bare
   # token/secret keys, and the placeholder rule (${NAME}, $NAME in capitals,
   # <...> are not secrets; $Lowercase is), and Python's semantics where Perl
   # differs: 0x1C..0x1F are \s, and (?i) makes [A-Za-z] of the token value
-  # match U+017F. The expected verdicts were measured against filters.py
-  # with the same texts.
+  # match U+017F. The expected verdicts were measured against the reader's
+  # own filter with the same texts.
   # CONTEXT: R4-4 review round 1 (the runner's list was shorter than the
   # reader's) and round 2 (\x1f, \x1c and U+017F passed doccheck.pl and not
-  # filters.py).
-  # EXPIRES IF: filters.py changes its list (then the cases change with it).
+  # the reader's filter).
+  # EXPIRES IF: the reader's filter changes its list (then the cases change with it).
   local name want text got names
   while IFS=$'\t' read -r name want text; do
     case "$name" in '#'* | '') continue ;; esac
@@ -984,7 +982,7 @@ test_intent_credential_filter_ports_the_reader_patterns() {
     fi
   done < "$FIXTURES_PROPOSE/credential-cases.tsv"
   names="$(grep -v '^#' "$FIXTURES_PROPOSE/credential-cases.tsv" | cut -f2 | tr -d '\r' | grep -v -x ok | sort -u | wc -l)"
-  assert_eq 19 "${names//[[:space:]]/}" "every one of the 19 patterns of filters.py has a case"
+  assert_eq 19 "${names//[[:space:]]/}" "every one of the 19 patterns of the reader's filter has a case"
 }
 
 test_intent_line_hash_handles_crlf_ranges() {
@@ -1034,7 +1032,7 @@ test_intent_detector_citation_backs_only_its_targets() {
   # INTENT: a layer-D citation is kept only when the fact it names (same
   # path, lines and hash) comes from a detector whose targets name that
   # field of that category (detector_targets of the runtime contract, from
-  # DetectorId::targets()): the CODEOWNERS hint never sets cvd_policy.in_place,
+  # the reader's detector map): the CODEOWNERS hint never sets cvd_policy.in_place,
   # reporting_contact_address_provided or applies_to_open_source, the
   # security policy heading never sets applies_to_open_source; the policy
   # heading for cvd_policy.in_place and the contact line for the contact
@@ -1050,7 +1048,7 @@ test_intent_detector_citation_backs_only_its_targets() {
   art="$RUNNER_TEMP/seetrex-out/seetrex-proposals"
   jq -n --arg co "$co" --arg s5 "$s5" '
     def c($f; $p; $a; $b; $h): {field: $f, value: true, path: $p, line_start: $a, line_end: $b, quote_sha256: $h};
-    {version: 1, status: "done", proposals: {
+    {version: 2, status: "done", proposals: {
       third_party_components_report: {state: "ready", citations: [
         c("due_diligence.applies_to_open_source"; "CODEOWNERS"; 1; 1; $co)]},
       cvd_disclosure_report: {state: "ready", citations: [
@@ -1071,7 +1069,7 @@ test_intent_detector_citation_backs_only_its_targets() {
   art="$RUNNER_TEMP/seetrex-out/seetrex-proposals"
   jq -n --arg co "$co" --arg s3 "$s3" '
     def c($f; $p; $a; $b; $h): {field: $f, value: true, path: $p, line_start: $a, line_end: $b, quote_sha256: $h};
-    {version: 1, status: "done", proposals: {
+    {version: 2, status: "done", proposals: {
       third_party_components_report: {state: "ready", citations: [
         c("due_diligence.applies_to_open_source"; "SECURITY.md"; 3; 3; $s3)]},
       cvd_disclosure_report: {state: "ready", citations: [
@@ -1162,7 +1160,7 @@ test_intent_citation_checks_each_bite() {
   art="$RUNNER_TEMP/seetrex-out/seetrex-proposals"
   jq -n --arg e "$empty" --arg c4 "$(_lines_sha "$t/CONTRIBUTING.md" 4 4)" --arg s3 "$(_lines_sha "$t/SECURITY.md" 3 3)" '
     def c($f; $p; $a; $b; $h): {field: $f, value: true, path: $p, line_start: $a, line_end: $b, quote_sha256: $h};
-    {version: 1, status: "done", proposals: {
+    {version: 2, status: "done", proposals: {
       third_party_components_report: {state: "ready", citations: [
         c("component_vulnerabilities.fix_sharing_commitment"; "CONTRIBUTING.md"; 4; 4; $c4),
         c("due_diligence.process_documented"; "CONTRIBUTING.md"; 5; 3; $e)]},
@@ -1215,4 +1213,267 @@ test_intent_scan_citation_needs_a_scanned_package() {
   assert_no_file "$art/monitoring_lifecycle_report.json.pending" "0 packages: dropped"
   assert_line_eq "$RUN_STDOUT" "Seetrex proposed attestations for review: 0 citations kept, 1 dropped (not verified against this commit), 0 files in the seetrex-proposals artifact." \
     "counted as dropped"
+}
+
+# ------------------------------------- exchange version 2: model (T-C2a)
+
+# _model_case <jq filter> [inputs...]: a live proposal run whose only propose
+# answer is the filled done template passed through <jq filter> (e.g.
+# `.model = {...}` or `del(.model)`).
+_model_case() {
+  local filter="$1"
+  shift
+  _live_case
+  _done_response "$CASE_DIR/done-base.json"
+  jq "$filter" "$CASE_DIR/done-base.json" > "$CASE_DIR/done.json"
+  set_api_response 200 "$CASE_DIR/done.json"
+  run_action propose=true "$@"
+}
+
+test_intent_propose_speaks_exchange_version_2() {
+  # INTENT: the proposal step asks for exchange version 2 in the start
+  # request AND in every poll (the server answers each request in the
+  # version that request names), and both are valid against the copied
+  # propose-request-2.schema.json.
+  # CONTEXT: task T-C2a (H11): the version is per request, polls included;
+  # a poll left at version 1 would get a done answer without `model`.
+  # EXPIRES IF: the exchange moves to another version.
+  local i n=0
+  _live_case
+  _queue_done
+  run_action propose=true
+  assert_rc 0
+  assert_json "$(_first_propose_body)" '.version == 2' "the start request asks for version 2"
+  assert_eq '[]' "$(_validate propose-request-2 '' "$(_first_propose_body)")" "the start is valid against version 2"
+  for i in $(_propose_calls | tail -n +2); do
+    n=$((n + 1))
+    assert_json "$(curl_call_dir "$i")/body" '.version == 2 and (keys == ["ticket", "version"])' "poll $n asks for version 2"
+    assert_eq '[]' "$(_validate propose-request-2 '' "$(curl_call_dir "$i")/body")" "poll $n is valid against version 2"
+  done
+  assert_eq 2 "$n" "two polls were checked"
+}
+
+# The fixed line of each closed status of `model` (the plan's table).
+_model_status_line() {
+  case "$1" in
+    consulted) printf '%s\n' "The model was consulted: it returned 4 candidates; 1 of them did not reach the proposals." ;;
+    not_requested) printf '%s\n' "The model was not consulted: no document was sent with the request." ;;
+    no_open_fields) printf '%s\n' "The model was not consulted: no requested category has a field the model reads." ;;
+    documents_withheld) printf '%s\n' "The model was not consulted: Seetrex's reader withheld every document, each looked like it carried a credential." ;;
+    rate_limited) printf '%s\n' "The model was not consulted: the reader's allowance is used up (its weekly rate, this repository's reads for the month or the owner's allowance for the month; Seetrex does not say which)." ;;
+    closed) printf '%s\n' "The model was not consulted: the reader's model part is closed, or gave no reading for this request." ;;
+    unavailable) printf '%s\n' "The model was not consulted: Seetrex's reader could not be reached, or failed." ;;
+    answer_discarded) printf '%s\n' "The model was not consulted: Seetrex discarded the reader's answer." ;;
+  esac
+}
+
+_text_sent_line() {
+  case "$1" in
+    yes) printf '%s\n' "Document text left Seetrex for the external LLM provider in this request: yes." ;;
+    no) printf '%s\n' "Document text left Seetrex for the external LLM provider in this request: no." ;;
+    unknown) printf '%s\n' "Document text left Seetrex for the external LLM provider in this request: unknown (Seetrex could not tell)." ;;
+  esac
+}
+
+L_DETECTORS_ONLY='Categories shown as "nothing found" were searched by the detectors only.'
+
+# _propose_direct <done answer>: runs bin/propose.sh of the case's copy alone,
+# as run.sh starts it after a recorded push (live, propose-with-model off),
+# over a work directory holding the fixture tree and the push answer, with
+# <done answer> as the only propose answer queued; its output goes to
+# $RUN_STDOUT / $RUN_STDERR and its exit code to RUN_RC. The table tests run
+# it many times: a whole run of the Action each time would take minutes.
+# The tests that go through run.sh (test_intent_rate_limited_read_*,
+# test_intent_answer_without_model_*) cover the wiring.
+_propose_direct() {
+  local work="$CASE_DIR/work"
+  if [ ! -d "$work/tree" ]; then
+    mkdir -p "$work/tree"
+    cp -R "$FIXTURES_PROPOSE/tree/." "$work/tree/"
+    cp "$FIXTURES_PROPOSE/push-200.json" "$work/resp"
+  fi
+  reset_logs
+  set_api_response 200 "$1"
+  RUN_RC=0
+  bash "$ACTION_COPY/bin/propose.sh" "$work" "$ACTION_COPY/bin/filters" "$RUNNER_TEMP/seetrex-out" false false \
+    > "$RUN_STDOUT" 2> "$RUN_STDERR" || RUN_RC=$?
+}
+L_MODEL_UNREADABLE="Seetrex's answer about the model could not be read."
+L_MODEL_UNSAID='Seetrex did not say whether the model was consulted.'
+
+test_intent_model_state_is_told_from_a_closed_table() {
+  # INTENT: after a done answer, the job log AND the job summary say whether
+  # the model was consulted and, if not, why, each closed status of `model`
+  # with its own fixed line; after any not-consulted line, that the
+  # categories shown as nothing found were searched by the detectors only;
+  # and whether document text left for the external LLM provider (yes, no,
+  # unknown), for every status with every text_sent it allows. The lines
+  # come before the step's last line.
+  # CONTEXT: task T-C2a (H11): "nothing found" after a reading the model
+  # never made read as a verdict of the model; and no status says by itself
+  # that the provider was not called (propose-response-2.schema.json).
+  # EXPIRES IF: the exchange drops `model`.
+  local pair status ts model last
+  setup_case
+  for pair in consulted:yes not_requested:no no_open_fields:no documents_withheld:no \
+    rate_limited:yes rate_limited:no rate_limited:unknown closed:yes closed:no closed:unknown \
+    unavailable:yes unavailable:no unavailable:unknown \
+    answer_discarded:yes answer_discarded:no answer_discarded:unknown; do
+    status="${pair%%:*}"
+    ts="${pair#*:}"
+    if [ "$status" = consulted ]; then
+      model='{"status":"consulted","text_sent":"yes","candidates":4,"dropped":1}'
+    else
+      model="{\"status\":\"$status\",\"text_sent\":\"$ts\"}"
+    fi
+    _done_response "$CASE_DIR/done-base.json"
+    jq --argjson m "$model" '.model = $m' "$CASE_DIR/done-base.json" > "$CASE_DIR/done-$status-$ts.json"
+    _propose_direct "$CASE_DIR/done-$status-$ts.json"
+    assert_rc 0
+    assert_line_eq "$RUN_STDOUT" "$(_model_status_line "$status")" "$pair: the status line in the log"
+    assert_line_eq "$GITHUB_STEP_SUMMARY" "$(_model_status_line "$status")" "$pair: the status line in the summary"
+    assert_line_eq "$RUN_STDOUT" "$(_text_sent_line "$ts")" "$pair: the text line in the log"
+    assert_line_eq "$GITHUB_STEP_SUMMARY" "$(_text_sent_line "$ts")" "$pair: the text line in the summary"
+    if [ "$status" = consulted ]; then
+      assert_file_not_contains "$RUN_STDOUT" "$L_DETECTORS_ONLY" "$pair: no detectors-only line"
+      assert_file_not_contains "$GITHUB_STEP_SUMMARY" "$L_DETECTORS_ONLY" "$pair: no detectors-only line in the summary"
+    else
+      assert_line_eq "$RUN_STDOUT" "$L_DETECTORS_ONLY" "$pair: the detectors-only line"
+      assert_line_eq "$GITHUB_STEP_SUMMARY" "$L_DETECTORS_ONLY" "$pair: the detectors-only line in the summary"
+    fi
+    assert_eq 1 "$(grep -c -F -e 'The model was' "$RUN_STDOUT" | tr -d '\r')" "$pair: one status line"
+    assert_eq 1 "$(grep -c -F -e 'Document text left Seetrex' "$RUN_STDOUT" | tr -d '\r')" "$pair: one text line"
+    last="$(tail -n 1 "$RUN_STDOUT" | tr -d '\r')"
+    assert_eq "Seetrex proposed attestations for review:" "${last%% [0-9]*}" "$pair: the step's last line comes after"
+  done
+}
+
+test_intent_model_state_counts_at_their_legal_bounds() {
+  # INTENT: a consulted model at the bounds the schema allows (no candidate
+  # at all, every candidate dropped, the largest count) is told with its own
+  # counts, never as "could not be read".
+  # CONTEXT: task T-C2a (H11): `$defs.model` allows integers 0..1000000 with
+  # dropped <= candidates; a reading of zero candidates is the model's
+  # "found nothing", which must not be lost.
+  # EXPIRES IF: the exchange drops `model`.
+  local pair c d want
+  setup_case
+  for pair in 0:0 3:3 1000000:1000000; do
+    c="${pair%%:*}"
+    d="${pair#*:}"
+    want="The model was consulted: it returned $c candidates; $d of them did not reach the proposals."
+    _done_response "$CASE_DIR/done-base.json"
+    jq --argjson c "$c" --argjson d "$d" \
+      '.model = {status: "consulted", text_sent: "yes", candidates: $c, dropped: $d}' \
+      "$CASE_DIR/done-base.json" > "$CASE_DIR/done-$c-$d.json"
+    _propose_direct "$CASE_DIR/done-$c-$d.json"
+    assert_rc 0
+    assert_line_eq "$RUN_STDOUT" "$want" "$pair: the consulted line in the log"
+    assert_line_eq "$GITHUB_STEP_SUMMARY" "$want" "$pair: the consulted line in the summary"
+    assert_file_not_contains "$RUN_STDOUT" "$L_MODEL_UNREADABLE" "$pair: not unreadable"
+  done
+}
+
+test_intent_rate_limited_read_is_not_told_as_nothing_found() {
+  # INTENT: a done answer whose every category is nothing found, with a
+  # reading the model never made (rate_limited, text unknown), still says
+  # that the model was not consulted, that "nothing found" was searched by
+  # the detectors only, and that whether text left is unknown: an empty
+  # result is never left to read as the model's verdict.
+  # CONTEXT: task T-C2a (H11): the case that motivated it is exactly a read
+  # refused for the rate, where every category came back nothing found.
+  # EXPIRES IF: the exchange drops `model`.
+  _model_case '.model = {status: "rate_limited", text_sent: "unknown"}
+    | .proposals = {third_party_components_report: {state: "nothing_found"},
+                    cvd_disclosure_report: {state: "nothing_found"},
+                    secure_config_report: {state: "nothing_found"},
+                    secure_design_report: {state: "nothing_found"}}'
+  assert_rc 0
+  assert_no_file "$RUNNER_TEMP/seetrex-out/seetrex-proposals" "nothing to review: no artifact"
+  assert_line_eq "$RUN_STDOUT" "$(_model_status_line rate_limited)" "the not-consulted line"
+  assert_line_eq "$RUN_STDOUT" "$L_DETECTORS_ONLY" "the detectors-only line"
+  assert_line_eq "$RUN_STDOUT" "$(_text_sent_line unknown)" "the text line"
+  assert_line_eq "$GITHUB_STEP_SUMMARY" "$(_model_status_line rate_limited)" "the not-consulted line in the summary"
+  assert_line_eq "$GITHUB_STEP_SUMMARY" "$L_DETECTORS_ONLY" "the detectors-only line in the summary"
+  assert_line_eq "$RUN_STDOUT" "Seetrex proposed attestations for review: 0 citations kept, 0 dropped (not verified against this commit), 0 files in the seetrex-proposals artifact." \
+    "the step's last line"
+}
+
+test_intent_model_state_never_echoes_the_answer() {
+  # INTENT: a `model` that breaks the closed rules (an unknown or hostile
+  # status, a status with a text_sent it does not allow, counts that are not
+  # integers in 0..1000000, dropped over candidates, an extra key, not an
+  # object) gets one fixed line, "could not be read", and nothing of the
+  # answer reaches the log or the summary; the proposals are written as
+  # usual.
+  # CONTEXT: task T-C2a: only closed tokens matched against the schema's
+  # values choose a text; the answer is server data printed into the log,
+  # where a newline would start a workflow command.
+  # EXPIRES IF: the exchange drops `model`.
+  local model i=0
+  setup_case
+  for model in '{"status":"x\n::warning::injected","text_sent":"no"}' \
+    '{"status":"consulted","text_sent":"no","candidates":4,"dropped":1}' \
+    '{"status":"not_requested","text_sent":"yes"}' \
+    '{"status":"closed","text_sent":"maybe::warning::injected"}' \
+    '{"status":"consulted","text_sent":"yes","candidates":"4","dropped":1}' \
+    '{"status":"consulted","text_sent":"yes","candidates":4.5,"dropped":1}' \
+    '{"status":"consulted","text_sent":"yes","candidates":1000001,"dropped":1}' \
+    '{"status":"consulted","text_sent":"yes","candidates":-1,"dropped":0}' \
+    '{"status":"consulted","text_sent":"yes","candidates":1,"dropped":2}' \
+    '{"status":"consulted","text_sent":"yes","candidates":4,"dropped":0.5}' \
+    '{"status":"unavailable","text_sent":"no","detail":"::warning::injected"}' \
+    '{"status":"consulted","text_sent":"yes","candidates":4,"dropped":1,"detail":"::warning::injected"}' \
+    '{"status":"not_requested","text_sent":"no","detail":"::warning::injected"}' \
+    '"consulted"' 'null'; do
+    i=$((i + 1))
+    _done_response "$CASE_DIR/done-base.json"
+    jq --argjson m "$model" '.model = $m' "$CASE_DIR/done-base.json" > "$CASE_DIR/done-$i.json"
+    _propose_direct "$CASE_DIR/done-$i.json"
+    assert_rc 0
+    assert_line_eq "$RUN_STDOUT" "$L_MODEL_UNREADABLE" "model $i: the fixed line"
+    assert_line_eq "$GITHUB_STEP_SUMMARY" "$L_MODEL_UNREADABLE" "model $i: the fixed line in the summary"
+    assert_file_not_contains "$RUN_STDOUT" "injected" "model $i: answer text in the log"
+    assert_file_not_contains "$GITHUB_STEP_SUMMARY" "injected" "model $i: answer text in the summary"
+    assert_file_not_contains "$RUN_STDOUT" "The model was" "model $i: a status line"
+    assert_file_not_contains "$RUN_STDOUT" "Document text left" "model $i: a text line"
+    assert_file_not_contains "$RUN_STDOUT" "$L_DETECTORS_ONLY" "model $i: a detectors-only line"
+    assert_file_exists "$RUNNER_TEMP/seetrex-out/seetrex-proposals/cvd_disclosure_report.json" "model $i: the proposals are written"
+  done
+}
+
+test_intent_answer_without_model_keeps_working() {
+  # INTENT: a done answer without `model` (which no server keeping the
+  # exchange-2 contract sends: a server that does not speak version 2 refuses
+  # the request with a 400 instead) is processed as before: the same artifact, file for file and byte
+  # for byte, as the same answer with `model`, exit 0, and one line saying
+  # that Seetrex did not say whether the model was consulted (no status, no
+  # detectors-only and no text line).
+  # CONTEXT: task T-C2a: a malformed answer must not lose the proposals; it
+  # only leaves the model state untold.
+  # EXPIRES IF: the server answers every request in version 2.
+  local art f
+  _live_case
+  art="$RUNNER_TEMP/seetrex-out/seetrex-proposals"
+  _done_response "$CASE_DIR/done-base.json"
+  jq 'del(.model) | .version = 1' "$CASE_DIR/done-base.json" > "$CASE_DIR/done-v1.json"
+  set_api_response 200 "$CASE_DIR/done-v1.json"
+  run_action propose=true
+  assert_rc 0
+  assert_line_eq "$RUN_STDOUT" "$L_MODEL_UNSAID" "the did-not-say line"
+  assert_line_eq "$GITHUB_STEP_SUMMARY" "$L_MODEL_UNSAID" "the did-not-say line in the summary"
+  assert_file_not_contains "$RUN_STDOUT" "The model was" "no status line"
+  assert_file_not_contains "$RUN_STDOUT" "Document text left" "no text line"
+  assert_file_not_contains "$RUN_STDOUT" "$L_DETECTORS_ONLY" "no detectors-only line"
+  ( cd "$art" && find . -type f | LC_ALL=C sort | while IFS= read -r f; do sha256sum "$f"; done ) > "$CASE_DIR/without.sha"
+  assert_ne "" "$(cat "$CASE_DIR/without.sha")" "the artifact has files"
+
+  reset_logs
+  set_api_response 200 "$FIXTURES_PROPOSE/push-200.json"
+  set_api_response 200 "$CASE_DIR/done-base.json"
+  run_action propose=true
+  assert_rc 0
+  assert_line_eq "$RUN_STDOUT" "$(_model_status_line consulted)" "with model: the consulted line"
+  ( cd "$art" && find . -type f | LC_ALL=C sort | while IFS= read -r f; do sha256sum "$f"; done ) > "$CASE_DIR/with.sha"
+  assert_eq "$(cat "$CASE_DIR/with.sha")" "$(cat "$CASE_DIR/without.sha")" "the same artifact, byte for byte"
 }

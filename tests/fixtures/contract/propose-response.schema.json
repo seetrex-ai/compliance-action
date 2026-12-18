@@ -607,6 +607,7 @@
     "field_name": {
       "description": "Dotted path of a leaf of the category's template.",
       "type": "string",
+      "maxLength": 128,
       "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)*$"
     },
     "repo_path": {

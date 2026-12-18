@@ -10,17 +10,17 @@
 #   credential <name>   the first credential pattern that matched, by name
 # Exit 2 when the file cannot be read. Never prints a byte of the document.
 #
-# The credential patterns are a port of CREDENTIAL_PATTERNS of the reader's
-# second pass (Seetrex repository, services/reader/filters.py, commit
-# 8f4e1ac5), same names, same order, applied as there to the whole text
+# The credential patterns are a port of the credential patterns of the
+# Seetrex reader's second pass, same names, same order, applied as there to
+# the whole text
 # (not line by line, so `\s*` may cross a line break as in Python). The text
 # is decoded first, so `\s`, `\b` and the classes follow Unicode semantics as
 # Python's str patterns do. Two differences of Perl are closed by hand:
 #   - Python's `\s` also matches U+001C..U+001F (str.isspace), Perl's does
-#     not: every `\s` of filters.py is `$S` here (`[\s\x1c-\x1f]`), and a
+#     not: every `\s` of the reader's patterns is `$S` here (`[\s\x1c-\x1f]`), and a
 #     negated `[^\s...]` lists \x1c-\x1f too.
 #   - Python's `(?i)` covers the whole pattern, the pieces included, so
-#     `[A-Za-z]` of _START and _TOKEN_VALUE also matches U+017F and U+212A
+#     `[A-Za-z]` of the name start and the token value also matches U+017F and U+212A
 #     under it; a Perl qr// keeps its own flags when interpolated. $START and
 #     $TOKEN_VALUE are therefore plain strings: they take the flags of the
 #     pattern they are put in, case-insensitive in a `(?i)` pattern and not

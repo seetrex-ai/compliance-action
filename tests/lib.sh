@@ -110,9 +110,20 @@
 #                              and the last one repeats
 #   set_api_transport_error [curl_exit]  queues a transport failure (no
 #                              body, write-out 000, exit curl_exit, default 7)
+#   set_check_response <status> <body_file> [headers_file]
+#                              queues one answer of the CHECK LANE: a POST to
+#                              $SEETREX_PUSH_URL whose body is exactly
+#                              {"check":true} (byte for byte) is served from
+#                              its own queue, never from the API queue; same
+#                              rules as set_api_response (in order, the last
+#                              repeats). With nothing queued, the check lane
+#                              answers 200 {"repo_slug":"gh-$TEST_REPO_ID",
+#                              "requested":"check","registered":true}
+#   set_check_transport_error [curl_exit]  queues a transport failure of the
+#                              check lane (default exit 7)
 #   reset_logs                 truncates the curl/sleep/tar/trivy logs, the trivy
 #                              marker, stdout/stderr, summary and output files
-#                              (queued API answers are kept)
+#                              (queued API and check answers are kept)
 #
 # RUNNING THE ACTION
 #   run_action [input=value ...]
@@ -135,7 +146,16 @@
 #   curl_call <n> <field>      prints a field of call n (1-based):
 #                              argv | url | method | headers | body | status | exit
 #   curl_call_dir <n>          prints the directory of call n
-#   api_call_count             calls whose URL starts with https://api.seetrex.com/
+#   api_call_count             calls whose URL starts with https://api.seetrex.com/,
+#                              the checks excluded (see check_call_count)
+#   check_call_count           calls served by the check lane: POST to
+#                              $SEETREX_PUSH_URL with body exactly {"check":true}
+#   check_calls                numbers of those calls, one per line
+#   push_calls                 numbers of the calls to $SEETREX_PUSH_URL that
+#                              are not a check (pushes and control requests),
+#                              one per line
+#   push_call_dir <k>          directory of the k-th of push_calls (1-based);
+#                              fails the test if there is none
 #   token_call_count           calls to the OIDC token URL
 #   download_call_count        calls to the Trivy release URL
 #   sleep_log / sleep_count    the sleep shim's log / number of sleeps
@@ -180,6 +200,7 @@
 #   curl/<n>/status   HTTP status served (000 = transport failure)
 #   curl/<n>/exit     curl exit code returned
 #   curl/<n>/user     only if -u/--user was passed
+#   curl/<n>/lane     "check" iff the call was served by the check lane
 #   sleep.log         one line per sleep: its arguments
 #   tar.log           one line per tar call: its arguments (the shim then
 #                     execs the real tar)
@@ -194,6 +215,8 @@
 # FIXED LINES (verbatim from the plan §1; run.sh must print these exactly)
 #   L_PUBLIC L_NOT_PUSH L_NON_DEFAULT L_401 L_LEFT_OUT L_TOO_LARGE
 #   L_TRIVY_SHA L_NO_OIDC
+#   L_CHECK_401 L_CHECK_409 L_CHECK_UNSUPPORTED L_CHECK_400 L_CHECK_403
+#   L_CHECK_UNREADABLE L_CHECK_UNREGISTERED (the check of T-C1a)
 #
 # CONSTANTS
 #   FAKE_JWT FAKE_REQUEST_TOKEN TEST_REPO_ID TEST_OWNER_ID TOKEN_URL
@@ -230,6 +253,20 @@ L_TOO_LARGE='The SBOM and attestations do not fit in one request even without th
 L_TRIVY_SHA='The Trivy download does not match its pinned sha256: nothing was scanned or sent.'
 # shellcheck disable=SC2034,SC2016  # literal backticks, no expansion wanted
 L_NO_OIDC='The workflow lacks `permissions: id-token: write`: nothing was sent.'
+# shellcheck disable=SC2034
+L_CHECK_401="Seetrex did not accept this run (401): nothing was scanned or sent. Either the repository's owner is not admitted yet, this branch is not the one registered for this repository, or the repository asked Seetrex to close its record. If you renamed your default branch, run once with request-repin: true."
+# shellcheck disable=SC2034
+L_CHECK_409='This repository is deactivated in Seetrex (409): nothing was scanned or sent.'
+# shellcheck disable=SC2034
+L_CHECK_UNSUPPORTED='Seetrex does not support this repository (400): nothing was scanned or sent.'
+# shellcheck disable=SC2034
+L_CHECK_400='Seetrex refused the check request (400): nothing was scanned or sent.'
+# shellcheck disable=SC2034
+L_CHECK_403='Seetrex refused the origin of the request (403): nothing was scanned or sent.'
+# shellcheck disable=SC2034
+L_CHECK_UNREADABLE='Seetrex answered the check with something this version cannot read: nothing was scanned or sent.'
+# shellcheck disable=SC2034
+L_CHECK_UNREGISTERED='Seetrex has no record of this repository yet: if this push is accepted, this branch becomes the one Seetrex records for it.'
 
 # ---------------------------------------------------------------- assertions
 
@@ -417,7 +454,7 @@ setup_case() {
   done < <(compgen -e)
 
   mkdir -p "$ACTION_COPY" "$SHIM_STATE/download" "$SHIM_STATE/token" \
-    "$SHIM_STATE/api" "$SHIM_STATE/trivy-fixtures" "$OUT_DIR" \
+    "$SHIM_STATE/api" "$SHIM_STATE/check" "$SHIM_STATE/trivy-fixtures" "$OUT_DIR" \
     "$CASE_DIR/runner_temp" "$CASE_DIR/home" "$CASE_DIR/tmp"
 
   # Copy of the Action under test.
@@ -446,6 +483,9 @@ setup_case() {
   printf '%s\n' "https://token.invalid/" > "$SHIM_STATE/token_url_prefix"
   printf '{"value":"%s"}\n' "$FAKE_JWT" > "$SHIM_STATE/token/body"
   printf '0\n' > "$SHIM_STATE/api/queued"
+  printf '0\n' > "$SHIM_STATE/check/queued"
+  printf '{"repo_slug":"gh-%s","requested":"check","registered":true}\n' "$TEST_REPO_ID" \
+    > "$SHIM_STATE/check/default.body"
 
   # Isolated git identity and config.
   printf '[user]\n\tname = Alice\n\temail = alice@example.invalid\n[core]\n\tautocrlf = false\n[commit]\n\tgpgsign = false\n[init]\n\tdefaultBranch = main\n' \
@@ -628,6 +668,33 @@ set_api_transport_error() {
   printf '%s\n' "$code" > "$SHIM_STATE/api/$n.exit"
 }
 
+_check_enqueue() {
+  local n
+  n="$(cat "$SHIM_STATE/check/queued")"
+  n=$((n + 1))
+  printf '%s\n' "$n" > "$SHIM_STATE/check/queued"
+  printf '%s\n' "$n"
+}
+
+set_check_response() {
+  local status="$1" body="$2" headers="${3:-}" n
+  [[ "$status" =~ ^[1-5][0-9][0-9]$ ]] || fail "set_check_response: bad status '$status'"
+  [ -f "$body" ] || fail "set_check_response: no such body file '$body'"
+  n="$(_check_enqueue)"
+  printf '%s\n' "$status" > "$SHIM_STATE/check/$n.status"
+  cp "$body" "$SHIM_STATE/check/$n.body"
+  if [ -n "$headers" ]; then
+    cp "$headers" "$SHIM_STATE/check/$n.headers"
+  fi
+}
+
+set_check_transport_error() {
+  local code="${1:-7}" n
+  n="$(_check_enqueue)"
+  printf '000\n' > "$SHIM_STATE/check/$n.status"
+  printf '%s\n' "$code" > "$SHIM_STATE/check/$n.exit"
+}
+
 reset_logs() {
   rm -rf "$SHIM_STATE/curl" "$SHIM_STATE/trivy.ran"
   : > "$SHIM_STATE/curl.log"
@@ -711,8 +778,56 @@ _count_urls_with_prefix() {
   printf '%s\n' "$n"
 }
 
+# Status 0 iff call <n> was served by the check lane of the curl shim.
+_is_check_call() {
+  [ -f "$SHIM_STATE/curl/$1/lane" ] && [ "$(cat "$SHIM_STATE/curl/$1/lane")" = check ]
+}
+
 api_call_count() {
-  _count_urls_with_prefix 'https://api.seetrex.com/'
+  local i c n=0 u
+  c="$(curl_count)"
+  for ((i = 1; i <= c; i++)); do
+    u="$(curl_call "$i" url)"
+    if [ "${u:0:24}" = 'https://api.seetrex.com/' ] && ! _is_check_call "$i"; then
+      n=$((n + 1))
+    fi
+  done
+  printf '%s\n' "$n"
+}
+
+check_calls() {
+  local i c
+  c="$(curl_count)"
+  for ((i = 1; i <= c; i++)); do
+    if _is_check_call "$i"; then
+      printf '%s\n' "$i"
+    fi
+  done
+}
+
+check_call_count() {
+  local n=0 i
+  for i in $(check_calls); do
+    n=$((n + 1))
+  done
+  printf '%s\n' "$n"
+}
+
+push_calls() {
+  local i c
+  c="$(curl_count)"
+  for ((i = 1; i <= c; i++)); do
+    if [ "$(curl_call "$i" url)" = "$SEETREX_PUSH_URL" ] && ! _is_check_call "$i"; then
+      printf '%s\n' "$i"
+    fi
+  done
+}
+
+push_call_dir() {
+  local n
+  n="$(push_calls | sed -n "${1}p")"
+  [ -n "$n" ] || fail "push_call_dir: there is no push call number $1"
+  printf '%s\n' "$(curl_call_dir "$n")"
 }
 
 token_call_count() {

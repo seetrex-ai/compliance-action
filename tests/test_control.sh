@@ -5,10 +5,14 @@
 FIXTURES_CONTROL="$TESTS_DIR/fixtures/run"
 
 # Body of the only API call of the run; fails unless exactly one was made.
+# The check that precedes an ordinary push (run.sh, T-C1a) is not counted.
 _control_body() {
   local i c n=""
   c="$(curl_count)"
   for ((i = 1; i <= c; i++)); do
+    if _is_check_call "$i"; then
+      continue
+    fi
     case "$(curl_call "$i" url)" in
       https://api.seetrex.com/*)
         [ -z "$n" ] || fail "more than one call to api.seetrex.com"

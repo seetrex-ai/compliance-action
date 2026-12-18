@@ -1,8 +1,8 @@
 # shellcheck shell=bash
 # shellcheck disable=SC2016  # literal $ and backticks in expected jq and Markdown text
 # Tests of the copy of reader contract 1 the Action speaks
-# (tests/fixtures/contract, from the Seetrex repository; README.md there says
-# from which commit) and of bin/contract/reader-contract-1.json, the part of
+# (tests/fixtures/contract, from Seetrex; README.md there names the contract
+# set) and of bin/contract/reader-contract-1.json, the part of
 # it bin/propose.sh reads at run time.
 
 CONTRACT_DIR="$TESTS_DIR/fixtures/contract"
@@ -54,22 +54,24 @@ test_intent_runtime_contract_is_derived_from_the_contract() {
 test_intent_runtime_contract_carries_the_detector_targets() {
   # INTENT: the map detector -> layer-D fields the runner checks a citation
   # against (detector_targets of bin/contract/reader-contract-1.json) is the
-  # provenance copy tests/fixtures/contract/detector-targets.json, taken from
-  # DetectorId::targets() of the Seetrex repository at the commit README.md
-  # names; the hints set no field; derive.jq refuses a copy whose ids are not
+  # provenance copy tests/fixtures/contract/detector-targets.json, the Seetrex
+  # reader's detector map of the contract set README.md names; the hints set
+  # no field; derive.jq refuses a copy whose ids are not
   # the catalogue, whose target is not a layer-D field of its category, or
   # that leaves a layer-D field without a detector.
   # CONTEXT: R4-4 review round 2 (a layer-D citation was accepted with any
   # fact sent: a codeowners_file fact set cvd_policy.in_place); the schemas
   # do not carry the map, so it is copied with its source.
   # EXPIRES IF: the contract's schemas carry the map themselves.
-  local rt="$ACTION_ROOT/bin/contract/reader-contract-1.json" t="$CONTRACT_DIR/detector-targets.json" commit bad
+  local rt="$ACTION_ROOT/bin/contract/reader-contract-1.json" t="$CONTRACT_DIR/detector-targets.json" set bad
   assert_eq true "$(jq -n --slurpfile a "$rt" --slurpfile b "$t" '$a[0].detector_targets == $b[0].targets' | tr -d '\r')" \
     "the runtime map is the provenance copy"
-  commit="$(sed -n 's/^(`\([0-9a-f]\{40\}\)`):$/\1/p' "$CONTRACT_DIR/README.md" | tr -d '\r')"
-  assert_ne "" "$commit" "README.md names the commit"
-  assert_json "$t" ".source | startswith(\"Seetrex repository, commit $commit, crates/compliance/src/reader/signals.rs, DetectorId::targets()\")" \
-    "the copy names the same commit and its source function"
+  set="$(sed -n 's/^Contract set: `\([0-9]\{4\}-[0-9]\{2\}-[a-z]\)`\.$/\1/p' "$CONTRACT_DIR/README.md" | tr -d '\r')"
+  assert_ne "" "$set" "README.md names the contract set"
+  assert_json "$t" ".source | startswith(\"Seetrex contract set $set, the reader's detector map\")" \
+    "the copy names the same contract set"
+  assert_json "$rt" ".derived_from | startswith(\"reader contract 1, Seetrex contract set $set,\")" \
+    "the runtime contract names the same contract set"
   assert_json "$rt" '[.detector_targets.dependency_update_config, .detector_targets.threat_model_file,
     .detector_targets.supported_versions_table, .detector_targets.codeowners_file] | all(. == [])' "the hints set no field"
   _derive_with() {
@@ -86,6 +88,35 @@ test_intent_runtime_contract_carries_the_detector_targets() {
   if _derive_with "$bad"; then fail "derive.jq accepted a layer-D field without a detector"; fi
   jq 'del(.targets.codeowners_file)' "$t" > "$bad"
   if _derive_with "$bad"; then fail "derive.jq accepted ids that are not the catalogue"; fi
+}
+
+test_intent_runtime_contract_is_the_same_from_version_2() {
+  # INTENT: the runtime contract bin/propose.sh reads is the same whether it
+  # is derived from the version 1 schemas or from the version 2 schemas the
+  # Action now speaks (propose-request-2, propose-response-2): version 2
+  # changes the exchange (its version, `model` in the done answer), never
+  # the closed list of documents, the leaves of a payload or the fields a
+  # layer may cite; and version 2's done answer requires `model`, with the
+  # closed values model_lines of bin/propose.sh keys its fixed texts by.
+  # CONTEXT: task T-C2a (H11): the request moves to version 2 while
+  # bin/contract/reader-contract-1.json stays derived from version 1.
+  # EXPIRES IF: a later version changes the payloads or the closed list.
+  local d2="$TEST_TMP/derived-2.json" r2="$CONTRACT_DIR/propose-response-2.schema.json"
+  jq -S -n --slurpfile req "$CONTRACT_DIR/propose-request-2.schema.json" \
+    --slurpfile resp "$r2" \
+    --slurpfile facts "$CONTRACT_DIR/facts.schema.json" --slurpfile targets "$CONTRACT_DIR/detector-targets.json" \
+    -f "$CONTRACT_DIR/derive.jq" > "$d2"
+  assert_eq true "$(jq -n --slurpfile a "$d2" --slurpfile b "$ACTION_ROOT/bin/contract/reader-contract-1.json" \
+    '$a[0] == $b[0]' | tr -d '\r')" "version 2 derives the same runtime contract"
+  assert_json "$CONTRACT_DIR/propose-request-2.schema.json" '."$defs".version.const == 2' "the request of version 2"
+  assert_json "$r2" '."$defs".version.const == 2' "the answer of version 2"
+  assert_json "$r2" '[.. | objects | select(.properties.status.const? == "done") | .required | index("model")] | length == 1 and .[0] != null' \
+    "the done answer of version 2 requires model"
+  assert_eq '["consulted","answer_discarded","closed","documents_withheld","no_open_fields","not_requested","rate_limited","unavailable"]' \
+    "$(jq -c '[."$defs".model.oneOf[].properties.status | (.const // empty), (.enum // [] | .[])] | (.[0:1] + (.[1:] | sort))' "$r2" | tr -d '\r')" \
+    "the closed statuses of model"
+  assert_eq '["no","unknown","yes"]' "$(jq -c '."$defs".model_text_sent.enum | sort' "$r2" | tr -d '\r')" "the closed values of text_sent"
+  assert_json "$r2" '."$defs".model_count == {type: "integer", minimum: 0, maximum: 1000000}' "the counts: integers in 0..1000000"
 }
 
 test_intent_contract_validator_checks_the_keywords_it_reads() {

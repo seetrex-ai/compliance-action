@@ -17,10 +17,9 @@
 #   attestations    array of strings, at most 32
 #   trivy_left_out  the literal `true`, and only without `trivy`
 # carrying at least one document (`sbom`, `trivy`, `trivy_left_out` or a
-# non-empty `attestations`). Server side (seetrex repo,
-# crates/compliance/src/api/action_router.rs): ActionPushRequest :769-790,
-# `deny_unknown_fields`; the 32-attestation cap :437; an empty push is
-# a 400 (:1170-1172); `trivy_left_out` is the
+# non-empty `attestations`). Server side (the Seetrex push contract): the
+# request refuses unknown fields; at most 32 attestations; an empty push is
+# a 400; `trivy_left_out` is the
 # field of plan section 2 (unit U1), `false` is never sent by the Action.
 
 def declared: "sbom", "trivy", "attestations", "trivy_left_out";

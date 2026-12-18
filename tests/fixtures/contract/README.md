@@ -1,27 +1,32 @@
-# Reader contract 1 (copy)
+# Reader contract 1 and propose exchange version 2 (copy)
 
-Byte-for-byte copies of the reader contract the proposal step speaks, taken
-from the Seetrex repository at commit `8f4e1ac5`
-(`8f4e1ac581868a6d18c58063c544696c332ce6fa`):
+Byte-for-byte copies of the reader contract the proposal step speaks, as the
+Seetrex service defines it.
 
-| File here | Source in the Seetrex repository |
-|---|---|
-| `facts.schema.json` | `crates/compliance/reader/contract/facts.schema.json` |
-| `propose-request.schema.json` | `crates/compliance/reader/contract/propose-request.schema.json` |
-| `propose-response.schema.json` | `crates/compliance/reader/contract/propose-response.schema.json` |
-| `reader-request.schema.json` | `crates/compliance/reader/contract/reader-request.schema.json` |
-| `reader-response.schema.json` | `crates/compliance/reader/contract/reader-response.schema.json` |
-| `templates/*.json` | `crates/compliance/attestations/templates/*.json` |
+Contract set: `2026-12-a`.
 
-SHA-256 at that commit:
+The seven schemas, and the templates of the ten categories the proposal step
+can propose (`templates/*.json`).
+
+SHA-256 of the copies:
 
 ```
 a0d5eac2d19ef3ad479971a7ef7664272ce61dc3e201cae61dcc69c5566d7f3e  facts.schema.json
 7f7c4ccd1500bbff7d0ba06c9fd2b078ceb44b470b46afd08b5448544397940d  propose-request.schema.json
-91360592424267c355a5e8c71462833eccf19103f4954a2284e6bc9ef8f6e5ee  propose-response.schema.json
-8b3fdca4d76bf2f0a5dd13c1054fcaa4ccc35d58320c6acde28658c5aeb594d8  reader-request.schema.json
-4f50821703b083d607894461286c61a450f62892eae010cbbe02fea9dab1563b  reader-response.schema.json
+c946af8f685f75d39482e9a60d9442e7503b07d7224fcb07e9391cae9f631fcf  propose-response.schema.json
+20944e3598cf215bd0852b10c671b3f8df593dc5ce4b93933e9106ff01bdb0aa  propose-request-2.schema.json
+fbbfafe862acb7c1e5002afaba8cb7df057a01ff981058f6954a1b6db05d0aaa  propose-response-2.schema.json
+ef079dca9d4f8939b26d90a29730636af5fc9810a8ce0c77d343ef9fb9f89a9d  reader-request.schema.json
+2a05518f3217cda437b43aba3d37c687bc55c4c6b3de565830e87ea63da64ff8  reader-response.schema.json
 ```
+
+The proposal step speaks version 2 of the propose exchange
+(`propose-request-2.schema.json`, `propose-response-2.schema.json`): version 1
+plus `model` in the done answer, which says whether the model was consulted
+and whether document text left for the external LLM provider. The version 1
+schemas stay here because `derive.jq` reads them, and
+`tests/test_contract.sh` checks that the version 2 schemas give the same
+runtime contract.
 
 The tests read the contract from here, never from a copy written into a
 test: the closed list of documents, the detector catalogue, the shape of the
@@ -31,8 +36,8 @@ request and the leaves of each payload.
 derived from these schemas by `derive.jq` (this directory). `tests/test_contract.sh`
 derives it again and fails if the file in `bin/` differs, and checks that the
 leaves of every payload are exactly the keys of the category's template. When
-the contract moves: copy the five schemas and the templates again, update the
-commit and the hashes above, and regenerate:
+the contract moves: copy the seven schemas and the templates again, give the
+set a new name above, update the hashes, and regenerate:
 
 ```
 jq -S -n --slurpfile req propose-request.schema.json \
@@ -43,10 +48,10 @@ jq -S -n --slurpfile req propose-request.schema.json \
 
 (and change `derived_from` in `derive.jq`).
 
-`detector-targets.json` is not a schema: it is the map detector -> layer-D
-fields of `DetectorId::targets()` in `crates/compliance/src/reader/signals.rs`
-at the same commit (the hints of `DetectorId::hint()` set no field), which
-the schemas do not carry. Its `source` names the commit; `derive.jq` refuses
+`detector-targets.json` is not a schema: it is the Seetrex reader's map
+detector -> layer-D fields of the same contract set (the hints set no
+field), which the schemas do not carry. Its `source` names the set, and so
+does `derived_from`; `derive.jq` refuses
 it if its ids are not the catalogue, if a target is not a layer-D field of
 its category, or if a layer-D field has no detector. Copy it again with the
 schemas.

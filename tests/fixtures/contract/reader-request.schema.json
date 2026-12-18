@@ -9,7 +9,12 @@
   "properties": {
     "version": { "$ref": "#/$defs/version" },
     "repository_id": {
-      "description": "GitHub repository id from the verified OIDC token: the key of the spend and rate caps.",
+      "description": "GitHub repository id from the verified OIDC token: the key of the weekly rate and of the monthly count of reads.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "repository_owner_id": {
+      "description": "GitHub id of the repository's owner from the verified OIDC token: the key of the reader's monthly spend allowance per owner. Optional: a server that predates it sends none, and the reader then books the read under one allowance shared by every request without it.",
       "type": "integer",
       "minimum": 1
     },

@@ -272,7 +272,7 @@
     }
   },
   "contract": 1,
-  "derived_from": "reader contract 1, Seetrex repository commit 8f4e1ac5 (crates/compliance/reader/contract), by tests/fixtures/contract/derive.jq",
+  "derived_from": "reader contract 1, Seetrex contract set 2026-12-a, by tests/fixtures/contract/derive.jq",
   "detector_ids": [
     "dependency_review_step",
     "dependency_update_config",

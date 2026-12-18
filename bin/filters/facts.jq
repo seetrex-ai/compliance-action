@@ -1,6 +1,6 @@
 # bin/filters/facts.jq -- assembles the facts document of reader contract 1
-# (crates/compliance/reader/contract/facts.schema.json in the Seetrex
-# repository) from the candidate lines bin/detect.sh collects.
+# (facts.schema.json of the Seetrex reader contract, copied in
+# tests/fixtures/contract) from the candidate lines bin/detect.sh collects.
 #
 # Invocation (bin/detect.sh), raw lines on stdin:
 #   jq -c -n -R -f "$GITHUB_ACTION_PATH/bin/filters/facts.jq" < facts.tsv

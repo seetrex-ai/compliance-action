@@ -248,6 +248,69 @@ test_intent_harness_curl_and_sleep_shims_never_reach_the_network() {
   assert_eq 7 "$rc" "no queued answer = transport error"
 }
 
+test_intent_harness_check_lane_serves_only_the_check_body() {
+  # INTENT: the curl shim serves from the check lane only a POST to the push
+  # URL whose body is exactly {"check":true}; a body with a newline or a
+  # space, another URL with that body, or a push are served from the API
+  # queue. The lane has its own queue (the last answer repeats), a default
+  # 200 about this repository when nothing is queued, transport errors, and
+  # it is counted by check_call_count, never by api_call_count.
+  # CONTEXT: task T-C1a (plan D5): tests address the push by queue order;
+  # the check must not shift that queue nor be counted as a push.
+  # EXPIRES IF: run.sh stops sending the check.
+  setup_case
+  local code rc check f
+  check="$CASE_DIR/check.json"
+  printf '{"check":true}' > "$check"
+  printf '{"sbom":"x"}' > "$CASE_DIR/push.json"
+  printf '{"check":true}\n' > "$CASE_DIR/check-nl.json"
+  printf '{"check": true}' > "$CASE_DIR/check-sp.json"
+  printf '{"ok":"api"}\n' > "$CASE_DIR/api.json"
+  printf '{"error":"unauthorized"}\n' > "$CASE_DIR/c401.json"
+
+  # Nothing queued: the default answer about this repository.
+  code="$(curl -sS --data-binary @"$check" -o "$CASE_DIR/resp" -w '%{http_code}' "$SEETREX_PUSH_URL")"
+  assert_eq 200 "$code" "default check answer: 200"
+  assert_json "$CASE_DIR/resp" ". == {repo_slug: \"gh-$TEST_REPO_ID\", requested: \"check\", registered: true}" \
+    "default check answer: registered, this repository"
+  assert_eq 1 "$(check_call_count)" "one check"
+  assert_eq 0 "$(api_call_count)" "a check is not an API call"
+
+  # Not checks: served from the API queue, in order.
+  set_api_response 200 "$CASE_DIR/api.json"
+  for f in check-nl check-sp push; do
+    code="$(curl -sS --data-binary @"$CASE_DIR/$f.json" -o "$CASE_DIR/resp" -w '%{http_code}' "$SEETREX_PUSH_URL")"
+    assert_eq 200 "$code" "$f: 200"
+    assert_eq '{"ok":"api"}' "$(cat "$CASE_DIR/resp")" "$f: served from the API queue"
+  done
+  code="$(curl -sS --data-binary @"$check" -o "$CASE_DIR/resp" -w '%{http_code}' 'https://api.seetrex.com/v1/action/propose')"
+  assert_eq '{"ok":"api"}' "$(cat "$CASE_DIR/resp")" "the check body to another URL: the API queue"
+  assert_eq 1 "$(check_call_count)" "still one check"
+  assert_eq 4 "$(api_call_count)" "four API calls"
+  assert_eq 3 "$(push_calls | wc -l | tr -d ' \r')" "push_calls: the three non-check calls to the push URL"
+  assert_eq 2 "$(push_calls | head -n 1)" "push_calls: call 1 (the check) is not a push"
+
+  # Queued check answers: in order, the last repeats; transport errors.
+  set_check_response 401 "$CASE_DIR/c401.json"
+  set_check_transport_error 28
+  set_check_response 409 "$CASE_DIR/c401.json"
+  code="$(curl -sS --data-binary @"$check" -o "$CASE_DIR/resp" -w '%{http_code}' "$SEETREX_PUSH_URL")"
+  assert_eq 401 "$code" "first queued check answer"
+  rc=0
+  code="$(curl -sS --data-binary @"$check" -o "$CASE_DIR/resp" -w '%{http_code}' "$SEETREX_PUSH_URL" 2> /dev/null)" || rc=$?
+  assert_eq 28 "$rc" "check transport error: exit code"
+  assert_eq 000 "$code" "check transport error: write-out"
+  code="$(curl -sS --data-binary @"$check" -o "$CASE_DIR/resp" -w '%{http_code}' "$SEETREX_PUSH_URL")"
+  assert_eq 409 "$code" "third queued check answer"
+  code="$(curl -sS --data-binary @"$check" -o "$CASE_DIR/resp" -w '%{http_code}' "$SEETREX_PUSH_URL")"
+  assert_eq 409 "$code" "the last check answer repeats"
+  assert_eq 5 "$(check_call_count)" "five checks"
+  assert_eq 4 "$(api_call_count)" "the API count did not move"
+  # The API queue was not consumed by the checks.
+  code="$(curl -sS --data-binary @"$CASE_DIR/push.json" -o "$CASE_DIR/resp" -w '%{http_code}' "$SEETREX_PUSH_URL")"
+  assert_eq '{"ok":"api"}' "$(cat "$CASE_DIR/resp")" "the API queue still answers"
+}
+
 # _yaml_run_bodies <file> <out>: writes to <out> the command text of every
 # `run:` of a workflow/action YAML file: the value of a one-line `run:`, or
 # every line of a `run: |` / `run: >` block. Prints the number of run steps.
