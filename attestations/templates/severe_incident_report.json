@@ -1,0 +1,19 @@
+{
+  "schema": "seetrex.attestation.v2",
+  "category": "severe_incident_report",
+  "attested_via": "person",
+  "payload": {
+    "lifecycle_status": "completed",
+    "incident": {
+      "aware_at": "1970-01-02T00:00:00Z",
+      "early_warning_submitted_at": "1970-01-01T00:00:00Z",
+      "incident_notification_submitted_at": "1970-01-01T00:00:00Z",
+      "final_report_submitted_at": "1970-01-01T00:00:00Z",
+      "severity_basis": "sensitive_data_or_functions_cia",
+      "notified_csirt_coordinator": false,
+      "notified_enisa": false,
+      "via_single_reporting_platform": false,
+      "impacted_users_informed": false
+    }
+  }
+}

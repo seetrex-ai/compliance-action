@@ -1,0 +1,1942 @@
+{
+  "$defs": {
+    "availability_resilience_report": {
+      "additionalProperties": false,
+      "properties": {
+        "attested_via": {
+          "oneOf": [
+            {
+              "enum": [
+                "person",
+                "tool",
+                "reader+person"
+              ],
+              "type": "string"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "category": {
+          "const": "availability_resilience_report"
+        },
+        "payload": {
+          "additionalProperties": false,
+          "properties": {
+            "availability_protection": {
+              "additionalProperties": false,
+              "properties": {
+                "essential_functions_protected": {
+                  "type": "boolean"
+                },
+                "post_incident_availability": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "essential_functions_protected",
+                "post_incident_availability"
+              ],
+              "type": "object"
+            },
+            "dos_resilience": {
+              "additionalProperties": false,
+              "properties": {
+                "measures_in_place": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "measures_in_place"
+              ],
+              "type": "object"
+            },
+            "network_impact": {
+              "additionalProperties": false,
+              "properties": {
+                "minimised": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "minimised"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "availability_protection",
+            "dos_resilience",
+            "network_impact"
+          ],
+          "type": "object"
+        },
+        "schema": {
+          "const": "seetrex.attestation.v2"
+        }
+      },
+      "required": [
+        "category",
+        "payload",
+        "schema"
+      ],
+      "type": "object"
+    },
+    "conformity_declaration_report": {
+      "additionalProperties": false,
+      "properties": {
+        "attested_via": {
+          "oneOf": [
+            {
+              "enum": [
+                "person",
+                "tool",
+                "reader+person"
+              ],
+              "type": "string"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "category": {
+          "const": "conformity_declaration_report"
+        },
+        "payload": {
+          "additionalProperties": false,
+          "properties": {
+            "annex_v": {
+              "additionalProperties": false,
+              "properties": {
+                "manufacturer_name_and_address": {
+                  "type": "boolean"
+                },
+                "object_of_declaration": {
+                  "type": "boolean"
+                },
+                "point_7_applicable_elements_present": {
+                  "type": "boolean"
+                },
+                "product_identification": {
+                  "type": "boolean"
+                },
+                "signed_place_date_name_function": {
+                  "type": "boolean"
+                },
+                "sole_responsibility_statement": {
+                  "type": "boolean"
+                },
+                "standards_or_specifications_referenced": {
+                  "type": "boolean"
+                },
+                "union_harmonisation_conformity_statement": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "manufacturer_name_and_address",
+                "object_of_declaration",
+                "point_7_applicable_elements_present",
+                "product_identification",
+                "signed_place_date_name_function",
+                "sole_responsibility_statement",
+                "standards_or_specifications_referenced",
+                "union_harmonisation_conformity_statement"
+              ],
+              "type": "object"
+            },
+            "assessment_carried_out": {
+              "type": "boolean"
+            },
+            "ce_marking_affixed_before_placing": {
+              "type": "boolean"
+            },
+            "certification_assurance_at_least_substantial": {
+              "type": "boolean"
+            },
+            "class_i_standards_applied_in_full": {
+              "type": "boolean"
+            },
+            "doc_drawn_up": {
+              "type": "boolean"
+            },
+            "doc_internet_address_applicable": {
+              "type": "boolean"
+            },
+            "doc_internet_address_published": {
+              "type": "boolean"
+            },
+            "doc_provided_with_product": {
+              "additionalProperties": false,
+              "properties": {
+                "form": {
+                  "enum": [
+                    "full_copy",
+                    "simplified",
+                    "none"
+                  ],
+                  "type": "string"
+                },
+                "simplified_contains_exact_internet_address": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "form",
+                "simplified_contains_exact_internet_address"
+              ],
+              "type": "object"
+            },
+            "free_and_open_source": {
+              "additionalProperties": false,
+              "properties": {
+                "is_foss": {
+                  "type": "boolean"
+                },
+                "technical_documentation_public_at_placing": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "is_foss",
+                "technical_documentation_public_at_placing"
+              ],
+              "type": "object"
+            },
+            "procedure": {
+              "enum": [
+                "internal_control",
+                "eu_type_examination",
+                "full_qa",
+                "certification"
+              ],
+              "type": "string"
+            },
+            "product_class": {
+              "enum": [
+                "default",
+                "important_i",
+                "important_ii",
+                "critical"
+              ],
+              "type": "string"
+            }
+          },
+          "required": [
+            "annex_v",
+            "assessment_carried_out",
+            "ce_marking_affixed_before_placing",
+            "certification_assurance_at_least_substantial",
+            "class_i_standards_applied_in_full",
+            "doc_drawn_up",
+            "doc_internet_address_applicable",
+            "doc_internet_address_published",
+            "doc_provided_with_product",
+            "free_and_open_source",
+            "procedure",
+            "product_class"
+          ],
+          "type": "object"
+        },
+        "schema": {
+          "const": "seetrex.attestation.v2"
+        }
+      },
+      "required": [
+        "category",
+        "payload",
+        "schema"
+      ],
+      "type": "object"
+    },
+    "cvd_disclosure_report": {
+      "additionalProperties": false,
+      "properties": {
+        "attested_via": {
+          "oneOf": [
+            {
+              "enum": [
+                "person",
+                "tool",
+                "reader+person"
+              ],
+              "type": "string"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "category": {
+          "const": "cvd_disclosure_report"
+        },
+        "payload": {
+          "additionalProperties": false,
+          "properties": {
+            "cvd_policy": {
+              "additionalProperties": false,
+              "properties": {
+                "enforced": {
+                  "type": "boolean"
+                },
+                "in_place": {
+                  "type": "boolean"
+                },
+                "publicly_available": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "enforced",
+                "in_place",
+                "publicly_available"
+              ],
+              "type": "object"
+            },
+            "fixed_vulnerability_disclosure": {
+              "additionalProperties": false,
+              "properties": {
+                "content": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "affected_product_identification": {
+                      "type": "boolean"
+                    },
+                    "description_included": {
+                      "type": "boolean"
+                    },
+                    "impacts_included": {
+                      "type": "boolean"
+                    },
+                    "remediation_information": {
+                      "type": "boolean"
+                    },
+                    "severity_included": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "affected_product_identification",
+                    "description_included",
+                    "impacts_included",
+                    "remediation_information",
+                    "severity_included"
+                  ],
+                  "type": "object"
+                },
+                "delay_exception_invoked": {
+                  "type": "boolean"
+                },
+                "practice_in_place": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "content",
+                "delay_exception_invoked",
+                "practice_in_place"
+              ],
+              "type": "object"
+            },
+            "vulnerability_information_sharing": {
+              "additionalProperties": false,
+              "properties": {
+                "measures_in_place": {
+                  "type": "boolean"
+                },
+                "reporting_contact_address_provided": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "measures_in_place",
+                "reporting_contact_address_provided"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "cvd_policy",
+            "fixed_vulnerability_disclosure",
+            "vulnerability_information_sharing"
+          ],
+          "type": "object"
+        },
+        "schema": {
+          "const": "seetrex.attestation.v2"
+        }
+      },
+      "required": [
+        "category",
+        "payload",
+        "schema"
+      ],
+      "type": "object"
+    },
+    "data_protection_report": {
+      "additionalProperties": false,
+      "properties": {
+        "attested_via": {
+          "oneOf": [
+            {
+              "enum": [
+                "person",
+                "tool",
+                "reader+person"
+              ],
+              "type": "string"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "category": {
+          "const": "data_protection_report"
+        },
+        "payload": {
+          "additionalProperties": false,
+          "properties": {
+            "access_control": {
+              "additionalProperties": false,
+              "properties": {
+                "mechanisms_present": {
+                  "type": "boolean"
+                },
+                "reports_unauthorised_access": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "mechanisms_present",
+                "reports_unauthorised_access"
+              ],
+              "type": "object"
+            },
+            "data_confidentiality": {
+              "additionalProperties": false,
+              "properties": {
+                "protected": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "protected"
+              ],
+              "type": "object"
+            },
+            "data_integrity": {
+              "additionalProperties": false,
+              "properties": {
+                "protected": {
+                  "type": "boolean"
+                },
+                "reports_corruptions": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "protected",
+                "reports_corruptions"
+              ],
+              "type": "object"
+            },
+            "data_minimisation": {
+              "additionalProperties": false,
+              "properties": {
+                "applied": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "applied"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "access_control",
+            "data_confidentiality",
+            "data_integrity",
+            "data_minimisation"
+          ],
+          "type": "object"
+        },
+        "schema": {
+          "const": "seetrex.attestation.v2"
+        }
+      },
+      "required": [
+        "category",
+        "payload",
+        "schema"
+      ],
+      "type": "object"
+    },
+    "manufacturer_governance_report": {
+      "additionalProperties": false,
+      "properties": {
+        "attested_via": {
+          "oneOf": [
+            {
+              "enum": [
+                "person",
+                "tool",
+                "reader+person"
+              ],
+              "type": "string"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "category": {
+          "const": "manufacturer_governance_report"
+        },
+        "payload": {
+          "additionalProperties": false,
+          "properties": {
+            "cessation": {
+              "additionalProperties": false,
+              "properties": {
+                "cessation_taken_effect": {
+                  "type": "boolean"
+                },
+                "informed_before_effect": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "cessation_taken_effect",
+                "informed_before_effect"
+              ],
+              "type": "object"
+            },
+            "continued_conformity": {
+              "additionalProperties": false,
+              "properties": {
+                "changes_taken_into_account": {
+                  "type": "boolean"
+                },
+                "procedures_in_place": {
+                  "type": "boolean"
+                },
+                "series_production_applicable": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "changes_taken_into_account",
+                "procedures_in_place",
+                "series_production_applicable"
+              ],
+              "type": "object"
+            },
+            "corrective_measures": {
+              "additionalProperties": false,
+              "properties": {
+                "measures_taken_immediately": {
+                  "type": "boolean"
+                },
+                "non_conformity_known": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "measures_taken_immediately",
+                "non_conformity_known"
+              ],
+              "type": "object"
+            },
+            "end_of_support_date": {
+              "additionalProperties": false,
+              "properties": {
+                "on_product_applicable": {
+                  "type": "boolean"
+                },
+                "specified_at_purchase": {
+                  "type": "boolean"
+                },
+                "specified_on_product": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "on_product_applicable",
+                "specified_at_purchase",
+                "specified_on_product"
+              ],
+              "type": "object"
+            },
+            "end_of_support_notification": {
+              "additionalProperties": false,
+              "properties": {
+                "designed": {
+                  "type": "boolean"
+                },
+                "displayed": {
+                  "type": "boolean"
+                },
+                "support_period_ended": {
+                  "type": "boolean"
+                },
+                "technically_feasible": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "designed",
+                "displayed",
+                "support_period_ended",
+                "technically_feasible"
+              ],
+              "type": "object"
+            },
+            "latest_version_derogation": {
+              "additionalProperties": false,
+              "properties": {
+                "free_access_without_additional_costs": {
+                  "type": "boolean"
+                },
+                "relied_on": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "free_access_without_additional_costs",
+                "relied_on"
+              ],
+              "type": "object"
+            },
+            "market_surveillance": {
+              "additionalProperties": false,
+              "properties": {
+                "cooperated": {
+                  "type": "boolean"
+                },
+                "cooperation_requested": {
+                  "type": "boolean"
+                },
+                "information_provided": {
+                  "type": "boolean"
+                },
+                "reasoned_request_received": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "cooperated",
+                "cooperation_requested",
+                "information_provided",
+                "reasoned_request_received"
+              ],
+              "type": "object"
+            },
+            "public_archive": {
+              "additionalProperties": false,
+              "properties": {
+                "maintained": {
+                  "type": "boolean"
+                },
+                "unsupported_software_risks_informed": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "maintained",
+                "unsupported_software_risks_informed"
+              ],
+              "type": "object"
+            },
+            "systematic_documentation": {
+              "additionalProperties": false,
+              "properties": {
+                "cybersecurity_aspects_documented": {
+                  "type": "boolean"
+                },
+                "known_vulnerabilities_documented": {
+                  "type": "boolean"
+                },
+                "risk_assessment_update_applicable": {
+                  "type": "boolean"
+                },
+                "risk_assessment_updated": {
+                  "type": "boolean"
+                },
+                "third_party_information_documented": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "cybersecurity_aspects_documented",
+                "known_vulnerabilities_documented",
+                "risk_assessment_update_applicable",
+                "risk_assessment_updated",
+                "third_party_information_documented"
+              ],
+              "type": "object"
+            },
+            "user_information_retention": {
+              "additionalProperties": false,
+              "properties": {
+                "available_online": {
+                  "type": "boolean"
+                },
+                "kept_at_disposal": {
+                  "type": "boolean"
+                },
+                "provided_online": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "available_online",
+                "kept_at_disposal",
+                "provided_online"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "cessation",
+            "continued_conformity",
+            "corrective_measures",
+            "end_of_support_date",
+            "end_of_support_notification",
+            "latest_version_derogation",
+            "market_surveillance",
+            "public_archive",
+            "systematic_documentation",
+            "user_information_retention"
+          ],
+          "type": "object"
+        },
+        "schema": {
+          "const": "seetrex.attestation.v2"
+        }
+      },
+      "required": [
+        "category",
+        "payload",
+        "schema"
+      ],
+      "type": "object"
+    },
+    "monitoring_lifecycle_report": {
+      "additionalProperties": false,
+      "properties": {
+        "attested_via": {
+          "oneOf": [
+            {
+              "enum": [
+                "person",
+                "tool",
+                "reader+person"
+              ],
+              "type": "string"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "category": {
+          "const": "monitoring_lifecycle_report"
+        },
+        "payload": {
+          "additionalProperties": false,
+          "properties": {
+            "activity_monitoring": {
+              "additionalProperties": false,
+              "properties": {
+                "covers_data_services_functions_access": {
+                  "type": "boolean"
+                },
+                "recording_enabled": {
+                  "type": "boolean"
+                },
+                "user_opt_out_mechanism": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "covers_data_services_functions_access",
+                "recording_enabled",
+                "user_opt_out_mechanism"
+              ],
+              "type": "object"
+            },
+            "data_lifecycle": {
+              "additionalProperties": false,
+              "properties": {
+                "secure_permanent_removal": {
+                  "type": "boolean"
+                },
+                "secure_transfer": {
+                  "type": "boolean"
+                },
+                "transfer_applicable": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "secure_permanent_removal",
+                "secure_transfer",
+                "transfer_applicable"
+              ],
+              "type": "object"
+            },
+            "market_availability": {
+              "additionalProperties": false,
+              "properties": {
+                "no_known_exploitable_vulnerabilities": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "no_known_exploitable_vulnerabilities"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "activity_monitoring",
+            "data_lifecycle",
+            "market_availability"
+          ],
+          "type": "object"
+        },
+        "schema": {
+          "const": "seetrex.attestation.v2"
+        }
+      },
+      "required": [
+        "category",
+        "payload",
+        "schema"
+      ],
+      "type": "object"
+    },
+    "secure_config_report": {
+      "additionalProperties": false,
+      "properties": {
+        "attested_via": {
+          "oneOf": [
+            {
+              "enum": [
+                "person",
+                "tool",
+                "reader+person"
+              ],
+              "type": "string"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "category": {
+          "const": "secure_config_report"
+        },
+        "payload": {
+          "additionalProperties": false,
+          "properties": {
+            "secure_configuration": {
+              "additionalProperties": false,
+              "properties": {
+                "reset_to_original_supported": {
+                  "type": "boolean"
+                },
+                "secure_by_default": {
+                  "type": "boolean"
+                },
+                "tailor_made_agreement": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "reset_to_original_supported",
+                "secure_by_default",
+                "tailor_made_agreement"
+              ],
+              "type": "object"
+            },
+            "security_updates_capability": {
+              "additionalProperties": false,
+              "properties": {
+                "auto_updates": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "applicability_assessed": {
+                      "type": "boolean"
+                    },
+                    "applicable": {
+                      "type": "boolean"
+                    },
+                    "default_enabled": {
+                      "type": "boolean"
+                    },
+                    "installed_within_appropriate_timeframe": {
+                      "type": "boolean"
+                    },
+                    "opt_out_mechanism": {
+                      "type": "boolean"
+                    },
+                    "postpone_option": {
+                      "type": "boolean"
+                    },
+                    "user_notification": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "applicability_assessed",
+                    "applicable",
+                    "default_enabled",
+                    "installed_within_appropriate_timeframe",
+                    "opt_out_mechanism",
+                    "postpone_option",
+                    "user_notification"
+                  ],
+                  "type": "object"
+                },
+                "updates_mechanism": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "auto_updates",
+                "updates_mechanism"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "secure_configuration",
+            "security_updates_capability"
+          ],
+          "type": "object"
+        },
+        "schema": {
+          "const": "seetrex.attestation.v2"
+        }
+      },
+      "required": [
+        "category",
+        "payload",
+        "schema"
+      ],
+      "type": "object"
+    },
+    "secure_design_report": {
+      "additionalProperties": false,
+      "properties": {
+        "attested_via": {
+          "oneOf": [
+            {
+              "enum": [
+                "person",
+                "tool",
+                "reader+person"
+              ],
+              "type": "string"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "category": {
+          "const": "secure_design_report"
+        },
+        "payload": {
+          "additionalProperties": false,
+          "properties": {
+            "attack_surface": {
+              "additionalProperties": false,
+              "properties": {
+                "external_interfaces_covered": {
+                  "type": "boolean"
+                },
+                "limited": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "external_interfaces_covered",
+                "limited"
+              ],
+              "type": "object"
+            },
+            "exploitation_mitigation": {
+              "additionalProperties": false,
+              "properties": {
+                "mechanisms_in_place": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "mechanisms_in_place"
+              ],
+              "type": "object"
+            },
+            "risk_based_design": {
+              "additionalProperties": false,
+              "properties": {
+                "process_applied": {
+                  "type": "boolean"
+                },
+                "risk_assessment_documented": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "process_applied",
+                "risk_assessment_documented"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "attack_surface",
+            "exploitation_mitigation",
+            "risk_based_design"
+          ],
+          "type": "object"
+        },
+        "schema": {
+          "const": "seetrex.attestation.v2"
+        }
+      },
+      "required": [
+        "category",
+        "payload",
+        "schema"
+      ],
+      "type": "object"
+    },
+    "security_testing_report": {
+      "additionalProperties": false,
+      "properties": {
+        "attested_via": {
+          "oneOf": [
+            {
+              "enum": [
+                "person",
+                "tool",
+                "reader+person"
+              ],
+              "type": "string"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "category": {
+          "const": "security_testing_report"
+        },
+        "payload": {
+          "additionalProperties": false,
+          "properties": {
+            "security_testing": {
+              "additionalProperties": false,
+              "properties": {
+                "regular_cadence_defined": {
+                  "type": "boolean"
+                },
+                "reviews_applied": {
+                  "type": "boolean"
+                },
+                "tests_applied": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "regular_cadence_defined",
+                "reviews_applied",
+                "tests_applied"
+              ],
+              "type": "object"
+            },
+            "update_distribution": {
+              "additionalProperties": false,
+              "properties": {
+                "automatic_distribution": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "applicability_assessed": {
+                      "type": "boolean"
+                    },
+                    "applicable": {
+                      "type": "boolean"
+                    },
+                    "automatic_manner_provided": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "applicability_assessed",
+                    "applicable",
+                    "automatic_manner_provided"
+                  ],
+                  "type": "object"
+                },
+                "secure_mechanisms_in_place": {
+                  "type": "boolean"
+                },
+                "timely_remediation_ensured": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "automatic_distribution",
+                "secure_mechanisms_in_place",
+                "timely_remediation_ensured"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "security_testing",
+            "update_distribution"
+          ],
+          "type": "object"
+        },
+        "schema": {
+          "const": "seetrex.attestation.v2"
+        }
+      },
+      "required": [
+        "category",
+        "payload",
+        "schema"
+      ],
+      "type": "object"
+    },
+    "security_updates_policy": {
+      "additionalProperties": false,
+      "properties": {
+        "attested_via": {
+          "oneOf": [
+            {
+              "enum": [
+                "person",
+                "tool",
+                "reader+person"
+              ],
+              "type": "string"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "category": {
+          "const": "security_updates_policy"
+        },
+        "payload": {
+          "additionalProperties": false,
+          "properties": {
+            "policy": {
+              "additionalProperties": false,
+              "properties": {
+                "advisory_messages_provided": {
+                  "type": "boolean"
+                },
+                "expected_use_less_than_5y": {
+                  "type": "boolean"
+                },
+                "product_placed_on_market_at": {
+                  "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$",
+                  "type": "string"
+                },
+                "separation_from_functionality": {
+                  "oneOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "provided_separately": {
+                          "type": "boolean"
+                        },
+                        "technically_feasible": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "provided_separately",
+                        "technically_feasible"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "const": null
+                    }
+                  ]
+                },
+                "support_period_end_at": {
+                  "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$",
+                  "type": "string"
+                },
+                "updates_disseminated_without_delay": {
+                  "type": "boolean"
+                },
+                "updates_free_of_charge": {
+                  "type": "boolean"
+                },
+                "updates_retention_years": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "advisory_messages_provided",
+                "expected_use_less_than_5y",
+                "product_placed_on_market_at",
+                "support_period_end_at",
+                "updates_disseminated_without_delay",
+                "updates_free_of_charge",
+                "updates_retention_years"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "policy"
+          ],
+          "type": "object"
+        },
+        "schema": {
+          "const": "seetrex.attestation.v2"
+        }
+      },
+      "required": [
+        "category",
+        "payload",
+        "schema"
+      ],
+      "type": "object"
+    },
+    "severe_incident_report": {
+      "additionalProperties": false,
+      "properties": {
+        "attested_via": {
+          "oneOf": [
+            {
+              "enum": [
+                "person",
+                "tool",
+                "reader+person"
+              ],
+              "type": "string"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "category": {
+          "const": "severe_incident_report"
+        },
+        "payload": {
+          "additionalProperties": false,
+          "properties": {
+            "incident": {
+              "additionalProperties": false,
+              "properties": {
+                "aware_at": {
+                  "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:([0-5][0-9]|60)(\\.[0-9]+)?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$",
+                  "type": "string"
+                },
+                "early_warning_submitted_at": {
+                  "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:([0-5][0-9]|60)(\\.[0-9]+)?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$",
+                  "type": "string"
+                },
+                "final_report_submitted_at": {
+                  "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:([0-5][0-9]|60)(\\.[0-9]+)?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$",
+                  "type": "string"
+                },
+                "impacted_users_informed": {
+                  "type": "boolean"
+                },
+                "incident_notification_submitted_at": {
+                  "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:([0-5][0-9]|60)(\\.[0-9]+)?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$",
+                  "type": "string"
+                },
+                "incident_ref": {
+                  "oneOf": [
+                    {
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$",
+                      "type": "string"
+                    },
+                    {
+                      "const": null
+                    }
+                  ]
+                },
+                "notified_csirt_coordinator": {
+                  "type": "boolean"
+                },
+                "notified_enisa": {
+                  "type": "boolean"
+                },
+                "severity_basis": {
+                  "enum": [
+                    "sensitive_data_or_functions_cia",
+                    "malicious_code"
+                  ],
+                  "type": "string"
+                },
+                "via_single_reporting_platform": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "aware_at",
+                "early_warning_submitted_at",
+                "final_report_submitted_at",
+                "impacted_users_informed",
+                "incident_notification_submitted_at",
+                "notified_csirt_coordinator",
+                "notified_enisa",
+                "severity_basis",
+                "via_single_reporting_platform"
+              ],
+              "type": "object"
+            },
+            "lifecycle_status": {
+              "oneOf": [
+                {
+                  "enum": [
+                    "completed",
+                    "in_progress"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "const": null
+                }
+              ]
+            }
+          },
+          "required": [
+            "incident"
+          ],
+          "type": "object"
+        },
+        "schema": {
+          "const": "seetrex.attestation.v2"
+        }
+      },
+      "required": [
+        "category",
+        "payload",
+        "schema"
+      ],
+      "type": "object"
+    },
+    "technical_documentation_report": {
+      "additionalProperties": false,
+      "properties": {
+        "attested_via": {
+          "oneOf": [
+            {
+              "enum": [
+                "person",
+                "tool",
+                "reader+person"
+              ],
+              "type": "string"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "category": {
+          "const": "technical_documentation_report"
+        },
+        "payload": {
+          "additionalProperties": false,
+          "properties": {
+            "annex_vii": {
+              "additionalProperties": false,
+              "properties": {
+                "design_development_production": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "design_and_development_information": {
+                      "type": "boolean"
+                    },
+                    "production_and_monitoring_processes": {
+                      "type": "boolean"
+                    },
+                    "vulnerability_handling_processes": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "design_and_development_information",
+                    "production_and_monitoring_processes",
+                    "vulnerability_handling_processes"
+                  ],
+                  "type": "object"
+                },
+                "eu_declaration_of_conformity_copy": {
+                  "type": "boolean"
+                },
+                "general_description": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "hardware_photographs_or_illustrations": {
+                      "type": "boolean"
+                    },
+                    "hardware_product": {
+                      "type": "boolean"
+                    },
+                    "intended_purpose": {
+                      "type": "boolean"
+                    },
+                    "software_versions": {
+                      "type": "boolean"
+                    },
+                    "user_information_and_instructions": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "hardware_photographs_or_illustrations",
+                    "hardware_product",
+                    "intended_purpose",
+                    "software_versions",
+                    "user_information_and_instructions"
+                  ],
+                  "type": "object"
+                },
+                "sbom_provided_on_request": {
+                  "type": "boolean"
+                },
+                "sbom_requested_by_market_surveillance": {
+                  "type": "boolean"
+                },
+                "standards_or_solutions_listed": {
+                  "type": "boolean"
+                },
+                "test_reports": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "design_development_production",
+                "eu_declaration_of_conformity_copy",
+                "general_description",
+                "sbom_provided_on_request",
+                "sbom_requested_by_market_surveillance",
+                "standards_or_solutions_listed",
+                "test_reports"
+              ],
+              "type": "object"
+            },
+            "artifact_sha256": {
+              "oneOf": [
+                {
+                  "pattern": "^[0-9a-f]{64}$",
+                  "type": "string"
+                },
+                {
+                  "const": null
+                }
+              ]
+            },
+            "cybersecurity_risk_assessment_included": {
+              "type": "boolean"
+            },
+            "drawn_up_before_placing": {
+              "type": "boolean"
+            },
+            "non_applicable_requirements": {
+              "additionalProperties": false,
+              "properties": {
+                "declared": {
+                  "type": "boolean"
+                },
+                "justification_included": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "declared",
+                "justification_included"
+              ],
+              "type": "object"
+            },
+            "retention_10y_at_disposal": {
+              "type": "boolean"
+            },
+            "support_period_information_included": {
+              "type": "boolean"
+            },
+            "temporal_application": {
+              "oneOf": [
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "product_placed_on_market_at": {
+                      "pattern": "^(000[1-9]|00[1-9][0-9]|0[1-9][0-9]{2}|[1-9][0-9]{3})-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$",
+                      "type": "string"
+                    },
+                    "substantial_modification_from_application_date": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "documentation_drawn_up_before_it": {
+                          "type": "boolean"
+                        },
+                        "occurred": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "documentation_drawn_up_before_it",
+                        "occurred"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "product_placed_on_market_at",
+                    "substantial_modification_from_application_date"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "const": null
+                }
+              ]
+            }
+          },
+          "required": [
+            "annex_vii",
+            "artifact_sha256",
+            "cybersecurity_risk_assessment_included",
+            "drawn_up_before_placing",
+            "non_applicable_requirements",
+            "retention_10y_at_disposal",
+            "support_period_information_included"
+          ],
+          "type": "object"
+        },
+        "schema": {
+          "const": "seetrex.attestation.v2"
+        }
+      },
+      "required": [
+        "category",
+        "payload",
+        "schema"
+      ],
+      "type": "object"
+    },
+    "third_party_components_report": {
+      "additionalProperties": false,
+      "properties": {
+        "attested_via": {
+          "oneOf": [
+            {
+              "enum": [
+                "person",
+                "tool",
+                "reader+person"
+              ],
+              "type": "string"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "category": {
+          "const": "third_party_components_report"
+        },
+        "payload": {
+          "additionalProperties": false,
+          "properties": {
+            "component_vulnerabilities": {
+              "additionalProperties": false,
+              "properties": {
+                "fix_sharing_commitment": {
+                  "type": "boolean"
+                },
+                "remediation_per_annex1_part2": {
+                  "type": "boolean"
+                },
+                "upstream_reporting_defined": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "fix_sharing_commitment",
+                "remediation_per_annex1_part2",
+                "upstream_reporting_defined"
+              ],
+              "type": "object"
+            },
+            "due_diligence": {
+              "additionalProperties": false,
+              "properties": {
+                "applies_to_open_source": {
+                  "type": "boolean"
+                },
+                "process_documented": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "applies_to_open_source",
+                "process_documented"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "component_vulnerabilities",
+            "due_diligence"
+          ],
+          "type": "object"
+        },
+        "schema": {
+          "const": "seetrex.attestation.v2"
+        }
+      },
+      "required": [
+        "category",
+        "payload",
+        "schema"
+      ],
+      "type": "object"
+    },
+    "user_information_report": {
+      "additionalProperties": false,
+      "properties": {
+        "attested_via": {
+          "oneOf": [
+            {
+              "enum": [
+                "person",
+                "tool",
+                "reader+person"
+              ],
+              "type": "string"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "category": {
+          "const": "user_information_report"
+        },
+        "payload": {
+          "additionalProperties": false,
+          "properties": {
+            "conformity_and_support": {
+              "additionalProperties": false,
+              "properties": {
+                "doc_address_applicable": {
+                  "type": "boolean"
+                },
+                "doc_internet_address_provided": {
+                  "type": "boolean"
+                },
+                "support_period_consistent_with_policy": {
+                  "type": "boolean"
+                },
+                "support_type_and_end_date_published": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "doc_address_applicable",
+                "doc_internet_address_provided",
+                "support_period_consistent_with_policy",
+                "support_type_and_end_date_published"
+              ],
+              "type": "object"
+            },
+            "manufacturer_identification": {
+              "additionalProperties": false,
+              "properties": {
+                "identity_and_contact_provided": {
+                  "type": "boolean"
+                },
+                "product_unique_identification": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "identity_and_contact_provided",
+                "product_unique_identification"
+              ],
+              "type": "object"
+            },
+            "security_information": {
+              "additionalProperties": false,
+              "properties": {
+                "cvd_policy_location_published": {
+                  "type": "boolean"
+                },
+                "foreseeable_misuse_risks_documented": {
+                  "type": "boolean"
+                },
+                "intended_purpose_and_security_properties": {
+                  "type": "boolean"
+                },
+                "vulnerability_contact_point": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "cvd_policy_location_published",
+                "foreseeable_misuse_risks_documented",
+                "intended_purpose_and_security_properties",
+                "vulnerability_contact_point"
+              ],
+              "type": "object"
+            },
+            "user_instructions": {
+              "additionalProperties": false,
+              "properties": {
+                "auto_update_optout_instructions": {
+                  "type": "boolean"
+                },
+                "commissioning_secure_use": {
+                  "type": "boolean"
+                },
+                "integration_applicable": {
+                  "type": "boolean"
+                },
+                "integrator_information_provided": {
+                  "type": "boolean"
+                },
+                "sbom_disclosure_decided": {
+                  "type": "boolean"
+                },
+                "sbom_location_provided": {
+                  "type": "boolean"
+                },
+                "secure_decommissioning_data_removal": {
+                  "type": "boolean"
+                },
+                "security_impact_of_changes": {
+                  "type": "boolean"
+                },
+                "update_installation": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "auto_update_optout_instructions",
+                "commissioning_secure_use",
+                "integration_applicable",
+                "integrator_information_provided",
+                "sbom_disclosure_decided",
+                "sbom_location_provided",
+                "secure_decommissioning_data_removal",
+                "security_impact_of_changes",
+                "update_installation"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "conformity_and_support",
+            "manufacturer_identification",
+            "security_information",
+            "user_instructions"
+          ],
+          "type": "object"
+        },
+        "schema": {
+          "const": "seetrex.attestation.v2"
+        }
+      },
+      "required": [
+        "category",
+        "payload",
+        "schema"
+      ],
+      "type": "object"
+    },
+    "vulnerability_notification_report": {
+      "additionalProperties": false,
+      "properties": {
+        "attested_via": {
+          "oneOf": [
+            {
+              "enum": [
+                "person",
+                "tool",
+                "reader+person"
+              ],
+              "type": "string"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "category": {
+          "const": "vulnerability_notification_report"
+        },
+        "payload": {
+          "additionalProperties": false,
+          "properties": {
+            "lifecycle_status": {
+              "oneOf": [
+                {
+                  "enum": [
+                    "completed",
+                    "in_progress"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "const": null
+                }
+              ]
+            },
+            "notification": {
+              "additionalProperties": false,
+              "properties": {
+                "aware_at": {
+                  "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:([0-5][0-9]|60)(\\.[0-9]+)?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$",
+                  "type": "string"
+                },
+                "corrective_measure_available_at": {
+                  "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:([0-5][0-9]|60)(\\.[0-9]+)?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$",
+                  "type": "string"
+                },
+                "early_warning_submitted_at": {
+                  "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:([0-5][0-9]|60)(\\.[0-9]+)?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$",
+                  "type": "string"
+                },
+                "final_report_submitted_at": {
+                  "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:([0-5][0-9]|60)(\\.[0-9]+)?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$",
+                  "type": "string"
+                },
+                "impacted_users_informed": {
+                  "oneOf": [
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "const": null
+                    }
+                  ]
+                },
+                "incident_ref": {
+                  "oneOf": [
+                    {
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$",
+                      "type": "string"
+                    },
+                    {
+                      "const": null
+                    }
+                  ]
+                },
+                "notification_submitted_at": {
+                  "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:([0-5][0-9]|60)(\\.[0-9]+)?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$",
+                  "type": "string"
+                },
+                "notified_csirt_coordinator": {
+                  "type": "boolean"
+                },
+                "notified_enisa": {
+                  "type": "boolean"
+                },
+                "via_single_reporting_platform": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "aware_at",
+                "corrective_measure_available_at",
+                "early_warning_submitted_at",
+                "final_report_submitted_at",
+                "notification_submitted_at",
+                "notified_csirt_coordinator",
+                "notified_enisa",
+                "via_single_reporting_platform"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "notification"
+          ],
+          "type": "object"
+        },
+        "schema": {
+          "const": "seetrex.attestation.v2"
+        }
+      },
+      "required": [
+        "category",
+        "payload",
+        "schema"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Shape of the Seetrex attestation forms, as a help to write them. The Seetrex server is the authority: it decides whether a form is accepted and which result it gives, and it also accepts some looser forms of a value than this file asks for. The server refuses, for their shape, some values this file cannot express, including: a date, or the date part of a datetime, in the strict form that is no calendar day; an event form whose `lifecycle_status` is `in_progress` and that leaves out its `incident_ref`; the sha256 of an empty file as the `artifact_sha256` of `technical_documentation_report`.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/third_party_components_report"
+    },
+    {
+      "$ref": "#/$defs/security_updates_policy"
+    },
+    {
+      "$ref": "#/$defs/data_protection_report"
+    },
+    {
+      "$ref": "#/$defs/availability_resilience_report"
+    },
+    {
+      "$ref": "#/$defs/monitoring_lifecycle_report"
+    },
+    {
+      "$ref": "#/$defs/secure_config_report"
+    },
+    {
+      "$ref": "#/$defs/secure_design_report"
+    },
+    {
+      "$ref": "#/$defs/cvd_disclosure_report"
+    },
+    {
+      "$ref": "#/$defs/security_testing_report"
+    },
+    {
+      "$ref": "#/$defs/user_information_report"
+    },
+    {
+      "$ref": "#/$defs/conformity_declaration_report"
+    },
+    {
+      "$ref": "#/$defs/manufacturer_governance_report"
+    },
+    {
+      "$ref": "#/$defs/technical_documentation_report"
+    },
+    {
+      "$ref": "#/$defs/vulnerability_notification_report"
+    },
+    {
+      "$ref": "#/$defs/severe_incident_report"
+    }
+  ]
+}

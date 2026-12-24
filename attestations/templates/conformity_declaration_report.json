@@ -1,0 +1,34 @@
+{
+  "schema": "seetrex.attestation.v2",
+  "category": "conformity_declaration_report",
+  "attested_via": "person",
+  "payload": {
+    "product_class": "critical",
+    "procedure": "internal_control",
+    "class_i_standards_applied_in_full": false,
+    "certification_assurance_at_least_substantial": false,
+    "free_and_open_source": {
+      "is_foss": false,
+      "technical_documentation_public_at_placing": false
+    },
+    "assessment_carried_out": false,
+    "doc_drawn_up": false,
+    "annex_v": {
+      "product_identification": false,
+      "manufacturer_name_and_address": false,
+      "sole_responsibility_statement": false,
+      "object_of_declaration": false,
+      "union_harmonisation_conformity_statement": false,
+      "standards_or_specifications_referenced": false,
+      "point_7_applicable_elements_present": false,
+      "signed_place_date_name_function": false
+    },
+    "ce_marking_affixed_before_placing": false,
+    "doc_provided_with_product": {
+      "form": "none",
+      "simplified_contains_exact_internet_address": false
+    },
+    "doc_internet_address_applicable": false,
+    "doc_internet_address_published": false
+  }
+}

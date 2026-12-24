@@ -1,0 +1,57 @@
+{
+  "schema": "seetrex.attestation.v2",
+  "category": "manufacturer_governance_report",
+  "attested_via": "person",
+  "payload": {
+    "systematic_documentation": {
+      "cybersecurity_aspects_documented": false,
+      "known_vulnerabilities_documented": false,
+      "third_party_information_documented": false,
+      "risk_assessment_update_applicable": false,
+      "risk_assessment_updated": false
+    },
+    "continued_conformity": {
+      "series_production_applicable": false,
+      "procedures_in_place": false,
+      "changes_taken_into_account": false
+    },
+    "user_information_retention": {
+      "kept_at_disposal": false,
+      "provided_online": false,
+      "available_online": false
+    },
+    "end_of_support_date": {
+      "specified_at_purchase": false,
+      "on_product_applicable": false,
+      "specified_on_product": false
+    },
+    "end_of_support_notification": {
+      "technically_feasible": false,
+      "support_period_ended": false,
+      "designed": false,
+      "displayed": false
+    },
+    "corrective_measures": {
+      "non_conformity_known": false,
+      "measures_taken_immediately": false
+    },
+    "market_surveillance": {
+      "reasoned_request_received": false,
+      "information_provided": false,
+      "cooperation_requested": false,
+      "cooperated": false
+    },
+    "cessation": {
+      "cessation_taken_effect": false,
+      "informed_before_effect": false
+    },
+    "latest_version_derogation": {
+      "relied_on": false,
+      "free_access_without_additional_costs": false
+    },
+    "public_archive": {
+      "maintained": false,
+      "unsupported_software_risks_informed": false
+    }
+  }
+}

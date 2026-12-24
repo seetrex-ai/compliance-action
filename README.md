@@ -13,7 +13,8 @@ in this README is a promise about a date.
 On every push to your repository's default branch (a push to any other
 branch, or any other event, sends nothing), the Action runs in your own runner,
 builds a component inventory (CycloneDX SBOM) and a vulnerability scan (Trivy),
-picks up the attestation files you keep in `.seetrex/attestations/`, and sends
+picks up the attestation files you keep in `.seetrex/attestations/`
+([how to write them](docs/attestations/README.md)), and sends
 the three to Seetrex. What it scans is exactly the pushed commit
 (`GITHUB_SHA`), each file copied byte for byte from the commit's objects:
 files modified, staged or added in the working directory by earlier steps of
@@ -85,7 +86,9 @@ catalogue said about it.
 ## Proposals (optional, off by default)
 
 The obligations that read an attestation stay `not_documented` until you
-write its file by hand. Two inputs, both `false` by default, add an automatic
+[write its file by hand](docs/attestations/README.md), except the two on
+Article 14, which have the status `no_event` instead. Two inputs,
+both `false` by default, add an automatic
 reader with citation that proposes those files for you to review. They come
 with `v1.1.0`; `v1.0.0` has neither.
 

@@ -1,0 +1,35 @@
+{
+  "schema": "seetrex.attestation.v2",
+  "category": "technical_documentation_report",
+  "attested_via": "person",
+  "payload": {
+    "drawn_up_before_placing": false,
+    "annex_vii": {
+      "general_description": {
+        "intended_purpose": false,
+        "software_versions": false,
+        "hardware_product": false,
+        "hardware_photographs_or_illustrations": false,
+        "user_information_and_instructions": false
+      },
+      "design_development_production": {
+        "design_and_development_information": false,
+        "vulnerability_handling_processes": false,
+        "production_and_monitoring_processes": false
+      },
+      "standards_or_solutions_listed": false,
+      "test_reports": false,
+      "eu_declaration_of_conformity_copy": false,
+      "sbom_requested_by_market_surveillance": false,
+      "sbom_provided_on_request": false
+    },
+    "cybersecurity_risk_assessment_included": false,
+    "support_period_information_included": false,
+    "non_applicable_requirements": {
+      "declared": false,
+      "justification_included": false
+    },
+    "retention_10y_at_disposal": false,
+    "artifact_sha256": null
+  }
+}
