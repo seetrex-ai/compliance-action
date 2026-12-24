@@ -62,10 +62,21 @@ published 2026-11-03; `verify-chain` checks only the `chain` block, extract it
 first with `jq .chain seetrex-record.json > chain.json`). When the record
 carries an anchor proof, `verify-record` also needs the kit that pins the
 Seetrex keys (`--kit kit.json`); without it, or with a kit of the previous
-format, the tool exits 2 and says so. The kit for third-party records is not
-distributed yet. What that check proves, and what it does not, is stated
-below. Keep the file: GitHub expires run artifacts (90 days by
-default), and the next push brings the full record again.
+format, the tool exits 2 and says so. No kit file comes with the record, on
+purpose: what judges a record must not arrive by the channel that delivers
+it. You compose `kit.json` yourself: copy the block in section 7.3 of the
+[Auditor Kit](https://github.com/seetrex-hq/seetrex-verifier/blob/main/docs/AUDITOR_KIT.md#73-compose-your-kitjson-the-pinned-values)
+(that section says which signed tag to take it from) and change only
+`tenant_slug`, to `oss-batches`, the chain that batches the records of this
+Action. Then:
+
+```sh
+seetrex-verifier verify-record seetrex-record.json --kit kit.json
+```
+
+What that check proves, and what it does not, is stated below. Keep the file:
+GitHub expires run artifacts (90 days by default), and the next push brings
+the full record again.
 
 The Action does not replace Art. 14 vulnerability reporting, nor a conformity
 assessment. It gives you a record of what was measured, when, and what the rule
@@ -154,7 +165,7 @@ write`), and that token is the only credential. The Action never reads
 
 ## Install
 
-Pinned by the commit SHA of release `v1.0.0`. There is no moving `v1` tag. In
+Pinned by the commit SHA of release `v1.2.0`. There is no moving `v1` tag. In
 a private repository the job needs `actions/checkout` and both permissions
 below.
 
